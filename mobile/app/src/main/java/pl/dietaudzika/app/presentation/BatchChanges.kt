@@ -26,20 +26,23 @@ internal fun BatchChanges(session: AccountSession, orderId: String, number: Stri
     var ticket by remember(record) { mutableStateOf(record.read()) }
     var revision by rememberSaveable { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    var edits by rememberSaveable(orderId) { mutableStateOf<Map<String, DayEdit>>(hashMapOf()) }
     Heading("Zmiana wybranych dostaw")
     Text("Zamówienie $number")
     if (notice.isNotBlank()) Text(notice)
     val path = "orders/$orderId/modify-days"
     val pending = ticket
     if (pending != null) {
-        GroupReceipt(model, path, pending) { completed ->
+        GroupReceipt(model, path, pending, leavePending = finish) { completed ->
             if (record.save(null)) {
                 ticket = null
                 if (completed) finish() else revision++
             } else notice = "Nie udało się zapisać wyniku na urządzeniu."
         }
     } else AccountSection(model.days, DaySelection(orderId, cancel = false), revision) { days ->
-        GroupEditForm(orderId, days, refresh = { notice = ""; revision++ }) { id ->
+        GroupEditForm(orderId, days, edits, updateEdits = { edits = it },
+            refresh = { notice = ""; revision++ }) { id ->
+            if (ticket != null) return@GroupEditForm
             if (record.save(id)) {
                 notice = ""
                 ticket = id
@@ -49,9 +52,10 @@ internal fun BatchChanges(session: AccountSession, orderId: String, number: Stri
 }
 
 @Composable
-private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
-                          refresh: () -> Unit, confirm: (String) -> Unit) {
-    var edits by rememberSaveable { mutableStateOf(hashMapOf<String, DayEdit>()) }
+private fun GroupEditForm(
+    orderId: String, days: List<SelectableDay>, edits: Map<String, DayEdit>,
+    updateEdits: (HashMap<String, DayEdit>) -> Unit, refresh: () -> Unit, confirm: (String) -> Unit
+) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val model: SettlementViewModel = hiltViewModel()
@@ -60,8 +64,13 @@ private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
     val busy = state.busy
     val error = state.error
     val chosen = days.filter { it.selectionKey in edits }
+    val stale = chosen.size != edits.size
+    fun refreshDays() {
+        quotes.clear(state.screen)
+        refresh()
+    }
     fun preview(units: Long) {
-        if (busy || chosen.isEmpty()) return
+        if (busy || stale || chosen.isEmpty()) return
         val selections = chosen.map { it.id to edits.getValue(it.selectionKey) }
         quotes.preview(state.screen, ChangeRequest.Group(selections, units))
     }
@@ -90,7 +99,7 @@ private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
                 val current = detail.day
                 if (!current.canModify || current.version != day.version) {
                     Text("Dostawa uległa zmianie. Odśwież listę i wybierz termin ponownie.")
-                    OutlinedButton(onClick = refresh) { Text("Odśwież listę") }
+                    OutlinedButton(onClick = ::refreshDays) { Text("Odśwież listę") }
                 } else if (kind.isEmpty()) {
                     changeKinds.filter { it != "CANCEL_DAY" }.forEach { option ->
                         OutlinedButton(onClick = { kind = option }) { Text(changeLabel(option)) }
@@ -98,7 +107,7 @@ private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
                 } else {
                     Text(changeLabel(kind))
                     ChangeChoices(detail, kind, true, group = true) { body ->
-                        edits = HashMap(edits).apply { put(day.selectionKey, body) }
+                        updateEdits(HashMap(edits).apply { put(day.selectionKey, body) })
                         editing = null
                         quotes.clear(state.screen)
                     }
@@ -119,7 +128,7 @@ private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
                         Text(dayDate(option.date) + (existing?.let { " · " + changeLabel(it.kind) } ?: " · Dodaj"))
                     }
                     if (existing != null) TextButton(enabled = !busy, onClick = {
-                        edits = HashMap(edits).apply { remove(option.selectionKey) }
+                        updateEdits(HashMap(edits).apply { remove(option.selectionKey) })
                         quotes.clear(state.screen)
                     }) { Text("Usuń z wyboru · " + dayDate(option.date)) }
                 }
@@ -129,18 +138,33 @@ private fun GroupEditForm(orderId: String, days: List<SelectableDay>,
                     TextButton(enabled = !busy && page < last, onClick = { pageIndex = page + 1 }) { Text("Następna") }
                 }
                 InfoRow("Wybrane dostawy", chosen.size.toString())
-                Primary("Sprawdź wspólną wycenę", !busy && chosen.isNotEmpty()) { preview(0) }
+                Primary("Sprawdź wspólną wycenę", !busy && !stale && chosen.isNotEmpty()) { preview(0) }
             }
-            TextButton(enabled = !busy, onClick = refresh) { Text("Odśwież listę dostaw") }
+            TextButton(enabled = !busy, onClick = ::refreshDays) { Text("Odśwież listę dostaw") }
         }
     }
+    if (stale) {
+        Text("Część wybranych dostaw zmieniła się. Sprawdź wybór przed pobraniem wyceny.")
+        OutlinedButton(enabled = !busy, onClick = {
+            val current = days.mapTo(hashSetOf()) { it.selectionKey }
+            updateEdits(HashMap(edits.filterKeys { it in current }))
+            editing = null
+            quotes.clear(state.screen)
+        }) { Text("Usuń nieaktualne pozycje z wyboru") }
+    }
     if (busy) CircularProgressIndicator()
-    if (error.isNotBlank()) Text(error)
-    RetryChangeQuote(state, quotes)
+    if (error.isNotBlank()) {
+        Text(error)
+        OutlinedButton(enabled = !busy, onClick = ::refreshDays) { Text("Odśwież listę dostaw") }
+    }
+    if (!stale) RetryChangeQuote(state, quotes)
 }
 
 @Composable
-private fun GroupReceipt(model: SettlementViewModel, path: String, id: String, close: (Boolean) -> Unit) {
+private fun GroupReceipt(
+    model: SettlementViewModel, path: String, id: String,
+    leavePending: () -> Unit, close: (Boolean) -> Unit
+) {
     AccountSection(model.confirmation, Confirmation(path, id)) { confirmed ->
         if (confirmed is ConfirmationResult.Rejected) {
             Text(confirmed.message)
@@ -149,7 +173,7 @@ private fun GroupReceipt(model: SettlementViewModel, path: String, id: String, c
         }
         val result = (confirmed as ConfirmationResult.Accepted).receipt
         var revision by rememberSaveable { mutableIntStateOf(0) }
-        AccountSection(model.groupReceipt, "$path/$id", revision) { receipt ->
+        AccountSection(model.groupReceipt, "$path/${result.id}", revision) { receipt ->
             val state = receipt.state
             SectionTitle(when (state) {
                 "APPLIED" -> "Zmiany zapisane"
@@ -165,10 +189,10 @@ private fun GroupReceipt(model: SettlementViewModel, path: String, id: String, c
                 InfoRow("Do zapłaty", formattedPrice(receipt.payable))
                 Text("Termin płatności: " + timeLabel(receipt.expires))
                 val payment = receipt.paymentId
-                SandboxPayment(id, payment, true, modification = true, expiresAt = receipt.expires) { revision++ }
+                SandboxPayment(result.id, payment, true, modification = true, expiresAt = receipt.expires) { revision++ }
                 TextButton(onClick = { revision++ }) { Text("Odśwież stan rozliczenia") }
-            }
-            Primary("Gotowe") { close(true) }
+                OutlinedButton(onClick = leavePending) { Text("Wróć do zamówienia") }
+            } else Primary("Gotowe") { close(true) }
         }
     }
 }

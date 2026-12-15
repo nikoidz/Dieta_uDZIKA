@@ -9,7 +9,7 @@ internal fun accountMessage(error: Exception, loggingIn: Boolean = false): Strin
     error is AccountError && error.status == 403 -> "Brak dostępu do tych danych."
     error is AccountError && error.status == 404 -> "Wybrane dane są już niedostępne."
     error is AccountError && error.status >= 500 -> "Serwer jest chwilowo niedostępny. Spróbuj ponownie później."
-    error is AccountError && error.status == 422 -> "Sprawdź poprawność danych."
+    error is AccountError && error.status in setOf(400, 422) -> "Sprawdź poprawność danych."
     error is AccountError && error.status == 429 -> "Zbyt wiele prób. Spróbuj ponownie później."
     error is java.net.UnknownHostException || error is java.net.ConnectException || error is java.net.NoRouteToHostException ->
         "Brak połączenia z serwerem. Sprawdź dostęp do internetu i spróbuj ponownie."

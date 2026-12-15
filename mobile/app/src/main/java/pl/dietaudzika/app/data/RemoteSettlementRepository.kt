@@ -48,7 +48,7 @@ internal class RemoteSettlementRepository @Inject constructor(private val sessio
             val receipt = when {
                 ticket.path == "orders" -> ChangeReceipt(response.getString("id"), response.getString("status"), emptyList())
                 ticket.path.endsWith("/cancel-days") -> ChangeReceipt(ticket.quote, "APPLIED", response.rows("changes") {
-                    ChangeLine(it.getString("day_id"), "", it.getLong("refund_units"), 0)
+                    ChangeLine(it.getString("day_id"), it.optionalText("date").orEmpty(), it.getLong("refund_units"), 0)
                 })
                 else -> ChangeReceipt(response.getString("id"), response.getString("state"),
                     if (ticket.path.endsWith("/modify-days")) response.rows("days") {

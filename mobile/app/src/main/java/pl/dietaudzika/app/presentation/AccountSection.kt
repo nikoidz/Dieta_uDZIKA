@@ -40,7 +40,7 @@ internal fun <K, T> HistoryEntries(
     read: AccountRead<PageRequest<K>, HistoryPage<T>>, filter: K, empty: String,
     item: @Composable (T) -> Unit
 ) {
-    var cursors by rememberSaveable(filter) { mutableStateOf(arrayListOf<String>()) }
+    var cursors by rememberSaveable(filter) { mutableStateOf<List<String>>(arrayListOf()) }
     AccountSection(read, PageRequest(filter, cursors.lastOrNull())) { page ->
         if (page.items.isEmpty()) Text(empty)
         page.items.forEach { item(it) }

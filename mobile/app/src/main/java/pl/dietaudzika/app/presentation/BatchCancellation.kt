@@ -33,43 +33,43 @@ internal fun BatchCancellation(session: AccountSession, orderId: String, number:
     var pending by remember(record) { mutableStateOf(record.read()) }
     var revision by rememberSaveable { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    var keys by rememberSaveable(orderId) { mutableStateOf<List<String>>(arrayListOf()) }
     Heading("Anulowanie wybranych dostaw")
     Text("Zamówienie $number")
     if (notice.isNotEmpty()) Text(notice)
     val model: SettlementViewModel = hiltViewModel()
-    AccountSection(model.days, DaySelection(orderId, cancel = true), revision) { days ->
-        val ticket = pending
-        if (ticket != null) {
-            BatchConfirmation(model, orderId, ticket, days, close = { completed ->
-                if (record.save(null)) {
-                    pending = null
-                    if (completed) finish() else {
-                        notice = "Wybierz dostawy z aktualnej listy i pobierz nową wycenę."
-                        revision++
-                    }
-                } else notice = "Nie udało się zapisać wyniku na urządzeniu. Spróbuj ponownie."
-            })
-        } else {
-            BatchSelection(orderId, days,
-                refresh = { notice = "Lista została odświeżona. Sprawdź terminy przed wyceną."; revision++ },
-                submit = { quote ->
-                    if (pending == null) {
-                        if (record.save(quote)) {
-                            notice = ""
-                            pending = quote
-                        } else notice = "Nie udało się zapisać potwierdzenia na urządzeniu. Ponów próbę."
-                    }
-                })
+    val ticket = pending
+    if (ticket != null) {
+        BatchConfirmation(model, orderId, ticket) { completed ->
+            if (record.save(null)) {
+                pending = null
+                if (completed) finish() else {
+                    notice = "Wybierz dostawy z aktualnej listy i pobierz nową wycenę."
+                    revision++
+                }
+            } else notice = "Nie udało się zapisać wyniku na urządzeniu. Spróbuj ponownie."
+        }
+    } else AccountSection(model.days, DaySelection(orderId, cancel = true), revision) { days ->
+        BatchSelection(orderId, days, keys, updateKeys = { keys = it },
+            refresh = { notice = ""; revision++ }) { quote ->
+            if (pending == null) {
+                if (record.save(quote)) {
+                    notice = ""
+                    pending = quote
+                } else notice = "Nie udało się zapisać potwierdzenia na urządzeniu. Ponów próbę."
+            }
         }
     }
 }
 
 @Composable
-private fun BatchSelection(orderId: String, days: List<SelectableDay>,
-                           refresh: () -> Unit, submit: (String) -> Unit) {
+private fun BatchSelection(
+    orderId: String, days: List<SelectableDay>, keys: List<String>,
+    updateKeys: (ArrayList<String>) -> Unit, refresh: () -> Unit, submit: (String) -> Unit
+) {
     val eligible = remember(days) { days.filter { it.eligible } }
-    var keys by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     val chosen = eligible.filter { it.selectionKey in keys }
+    val stale = chosen.size != keys.size
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val quotes: ChangeQuoteViewModel = hiltViewModel()
     val state = quoteState(quotes, "orders/$orderId/cancel-days/quote")
@@ -77,8 +77,12 @@ private fun BatchSelection(orderId: String, days: List<SelectableDay>,
     val error = state.error
 
     fun requestQuote() {
-        if (busy || chosen.isEmpty()) return
+        if (busy || stale || chosen.isEmpty()) return
         quotes.preview(state.screen, ChangeRequest.Cancel(chosen))
+    }
+    fun refreshDays() {
+        quotes.clear(state.screen)
+        refresh()
     }
 
     val preview = state.quote
@@ -92,7 +96,7 @@ private fun BatchSelection(orderId: String, days: List<SelectableDay>,
                 val selected = day.selectionKey in keys
                 Row(Modifier.fillMaxWidth().toggleable(value = selected, enabled = !busy, role = Role.Checkbox,
                     onValueChange = { include ->
-                        keys = ArrayList(if (include) keys + day.selectionKey else keys - day.selectionKey)
+                        updateKeys(ArrayList(if (include) keys + day.selectionKey else keys - day.selectionKey))
                         quotes.clear(state.screen)
                     }), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(selected, onCheckedChange = null, enabled = !busy)
@@ -107,9 +111,9 @@ private fun BatchSelection(orderId: String, days: List<SelectableDay>,
                 }
             }
             InfoRow("Liczba wybranych dostaw", chosen.size.toString())
-            Primary("Sprawdź łączny zwrot", !busy && chosen.isNotEmpty()) { requestQuote() }
+            Primary("Sprawdź łączny zwrot", !busy && !stale && chosen.isNotEmpty()) { requestQuote() }
         }
-        TextButton(enabled = !busy, onClick = refresh) { Text("Odśwież listę dostaw") }
+        TextButton(enabled = !busy, onClick = ::refreshDays) { Text("Odśwież listę dostaw") }
     } else {
         val expiry = preview.expires.toInstant()
         var expired by remember(expiry) { mutableStateOf(!expiry.isAfter(Instant.now())) }
@@ -130,26 +134,31 @@ private fun BatchSelection(orderId: String, days: List<SelectableDay>,
         }
         OutlinedButton(enabled = !busy, onClick = { quotes.clear(state.screen) }) { Text("Zmień wybór dni") }
     }
+    if (stale) {
+        Text("Część wybranych dostaw zmieniła się. Sprawdź wybór przed pobraniem wyceny.")
+        OutlinedButton(enabled = !busy, onClick = {
+            updateKeys(ArrayList(chosen.map { it.selectionKey }))
+            quotes.clear(state.screen)
+        }) { Text("Usuń nieaktualne pozycje z wyboru") }
+    }
     if (busy) CircularProgressIndicator()
     if (error.isNotEmpty()) {
         Text(error)
-        RetryChangeQuote(state, quotes)
-        TextButton(onClick = refresh) { Text("Odśwież listę dostaw") }
+        if (!stale) RetryChangeQuote(state, quotes)
+        if (preview != null) TextButton(enabled = !busy, onClick = ::refreshDays) { Text("Odśwież listę dostaw") }
     }
 }
 
 @Composable
-private fun BatchConfirmation(model: SettlementViewModel, orderId: String, quoteId: String, days: List<SelectableDay>,
+private fun BatchConfirmation(model: SettlementViewModel, orderId: String, quoteId: String,
                               close: (Boolean) -> Unit) {
     AccountSection(model.confirmation, Confirmation("orders/$orderId/cancel-days", quoteId)) { result ->
         if (result is ConfirmationResult.Accepted) {
             SectionTitle("Potwierdzenie anulowania")
-            val dates = days.associate { it.id to it.date }
             val entries = result.receipt.lines
             InfoRow("Anulowane dostawy", entries.size.toString())
             entries.forEach { row ->
-                val day = dates[row.dayId]
-                InfoRow(day?.let { dayDate(it) } ?: "Dostawa", formattedPoints(row.refund))
+                InfoRow(row.date.takeIf { it.isNotEmpty() }?.let(::dayDate) ?: "Dostawa", formattedPoints(row.refund))
             }
             InfoRow("Łączny zwrot", formattedPoints(entries.sumOf { it.refund }))
             Primary("Gotowe") { close(true) }

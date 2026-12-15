@@ -10,8 +10,10 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/platnosc/wroc"/>
-                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/przedluz-diete"/>
+                <data android:scheme="https"/>
+                <data android:host="${passwordLinkHost}"/>
+                <data android:path="/platnosc/wroc"/>
+                <data android:path="/przedluz-diete"/>
             </intent-filter>
         </activity>
         <activity android:name=".AccountLinkActivity" android:exported="true"
@@ -20,9 +22,11 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/reset-hasla"/>
-                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/potwierdz-email"/>
-                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/zmiana-email"/>
+                <data android:scheme="https"/>
+                <data android:host="${passwordLinkHost}"/>
+                <data android:path="/reset-hasla"/>
+                <data android:path="/potwierdz-email"/>
+                <data android:path="/zmiana-email"/>
             </intent-filter>
         </activity>
     </application>

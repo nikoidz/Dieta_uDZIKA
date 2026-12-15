@@ -293,6 +293,7 @@ def settle_batch(conn, user, wallet, changes, limits, now):
             {
                 "id": str(change["id"]),
                 "day_id": str(day_id),
+                "date": before["day"]["date"].isoformat(),
                 "state": "APPLIED",
                 "refund_units": refund,
                 "payable_grosz": 0,

@@ -40,7 +40,7 @@ internal fun CheckoutDelivery(diet: String, variant: CatalogVariant, count: Int,
     val state = current?.takeIf { it.screen == screen } ?: CheckoutState(screen)
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(warsawToday()).toString()) }
     val month = YearMonth.parse(monthText)
-    var dates by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var dates by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
     var skip by rememberSaveable { mutableStateOf(false) }
     var start by rememberSaveable { mutableStateOf(warsawToday().toString()) }
     var end by rememberSaveable { mutableStateOf<String?>(null) }

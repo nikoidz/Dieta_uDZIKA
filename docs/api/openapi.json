@@ -3,7 +3,7 @@
   "info": {
     "title": "Dieta Udzika",
     "version": "1.0.0-design",
-    "description": "Kontrakt projektowy etapu 2. Czas zdarzeń w UTC, daty dostaw w Europe/Warsaw. Kwoty w groszach PLN, punkty w setnych punktu. Listy o zmiennej długości stosują paginację kursorem. Operacje zakupowe wymagają aktywnego, zweryfikowanego konta. Dostęp do zasobów klienta wymaga sprawdzenia właściciela."
+    "description": "Kontrakt FastAPI dla aplikacji Dieta Udzika. Czas zdarzeń w UTC, daty dostaw w Europe/Warsaw. Kwoty w groszach PLN, punkty w setnych punktu. Listy o zmiennej długości stosują paginację kursorem. Operacje zakupowe wymagają aktywnego, zweryfikowanego konta. Dostęp do zasobów klienta wymaga sprawdzenia właściciela."
   },
   "security": [
     {
@@ -5299,6 +5299,11 @@
           "day_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Termin zwracany w nowych potwierdzeniach grupowego anulowania. Starsze zapisane potwierdzenia mogą pomijać to pole."
           },
           "state": {
             "$ref": "#/components/schemas/ChangeState"

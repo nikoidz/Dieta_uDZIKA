@@ -116,7 +116,7 @@ internal fun ReportDateFilter(label: String, value: String, clearable: Boolean =
 @Composable
 internal fun AdminOrderDetails(id: String) {
     val model: AdminViewModel = hiltViewModel()
-    var cursors by rememberSaveable(id) { mutableStateOf(arrayListOf<String>()) }
+    var cursors by rememberSaveable(id) { mutableStateOf<List<String>>(arrayListOf()) }
     var expanded by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     val position = cursors.lastOrNull()

@@ -18,8 +18,10 @@ ACTIVE_LOTS = """WITH lot_balances AS (
 ) """
 
 
-# W rozliczeniu grupowym typ zmiany pochodzi z wybranej dostawy.
-CONTEXT_COLUMNS = """o.order_number,coalesce(md.proposed_snapshot->'input'->>'kind',m.kind) AS change_kind"""
+# Grupowa edycja może zawierać różne operacje. Anulowanie grupowe ma jeden typ.
+CONTEXT_COLUMNS = """o.order_number,
+    CASE WHEN m.kind='MODIFY_DAYS' THEN coalesce(md.proposed_snapshot->'input'->>'kind',m.kind)
+    ELSE m.kind END AS change_kind"""
 CONTEXT_JOINS = """LEFT JOIN orders o ON o.id=t.order_id AND o.user_id=%s
     LEFT JOIN order_modifications m ON m.id=t.modification_id AND m.order_id=o.id
     LEFT JOIN modification_days md ON md.modification_id=m.id AND md.day_id=t.day_id"""

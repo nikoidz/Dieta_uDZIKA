@@ -20,7 +20,7 @@ internal fun KitchenDemand() {
     var appliedEnd by rememberSaveable { mutableStateOf(today) }
     var diet by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
-    var cursors by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var cursors by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
     var refresh by remember { mutableIntStateOf(0) }
 
     Heading("Zapotrzebowanie kuchni")
