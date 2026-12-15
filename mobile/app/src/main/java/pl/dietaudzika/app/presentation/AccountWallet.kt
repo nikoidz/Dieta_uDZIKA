@@ -24,6 +24,7 @@ private enum class WalletView(val label: String) {
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun AccountWallet(session: AccountSession, owner: String, catalog: () -> Unit) {
     val context = LocalContext.current
     val history: HistoryViewModel = hiltViewModel()
@@ -59,9 +60,9 @@ internal fun AccountWallet(session: AccountSession, owner: String, catalog: () -
         if (checkoutError.isNotEmpty()) Text(checkoutError)
     }
     TextButton(onClick = { revision++ }) { Text("Odśwież skarbonkę") }
-    ScrollableTabRow(selectedTabIndex = view.ordinal, edgePadding = 0.dp) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         WalletView.entries.forEach { option ->
-            Tab(selected = view == option, onClick = { view = option }, text = { Text(option.label, softWrap = false) })
+            FilterChip(selected = view == option, onClick = { view = option }, label = { Text(option.label) })
         }
     }
     key(owner, revision, view) {

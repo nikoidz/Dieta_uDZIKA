@@ -240,6 +240,8 @@ class LocalApiAcceptanceTest {
             tap("Historia")
             awaitText("Anulowanie wybranych dostaw").assertExists()
             awaitText("Data wygaśnięcia partii").assertExists()
+            awaitText("Historia operacji").performScrollTo().assertIsDisplayed()
+            capture("historia-punktow")
             tap("Wygasające")
             awaitText("Punkty z bliskim terminem wygaśnięcia").assertExists()
             awaitText("Wygasa ", substring = true).assertExists()
