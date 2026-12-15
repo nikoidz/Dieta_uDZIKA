@@ -130,6 +130,46 @@ def test_account_lifecycle_with_mailpit(client, mail_token):
     assert client.get(me).json()["email"] == new_email
 
 
+def test_refresh_rotates_and_logout_revokes_only_the_device(
+    client, database, presentation
+):
+    password = token_urlsafe(24)
+    with database.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE users SET password_hash=%s WHERE id=%s",
+            (PASSWORDS.hash(password), PRESENTATION.user),
+        )
+    login = API + "/auth/login"
+    credentials = {"email": PRESENTATION.email, "password": password}
+    first, second = [client.post(login, json=credentials).json() for _ in range(2)]
+
+    def exchange(path, session):
+        return client.post(
+            API + "/auth/" + path, json={"refresh_token": session["refresh_token"]}
+        )
+
+    def profile(session):
+        return client.get(
+            API + "/users/me",
+            headers={"Authorization": "Bearer " + session["access_token"]},
+        )
+
+    current = exchange("refresh", first)
+    assert current.status_code == 200 and current.headers["Cache-Control"] == "no-store"
+    rotated = current.json()
+    assert rotated["refresh_token"] != first["refresh_token"]
+    assert profile(rotated).status_code == 200
+    replay = exchange("refresh", first)
+    assert replay.status_code == 401 and replay.json()["code"] == "SESSION_EXPIRED"
+    assert profile(rotated).status_code == 401
+    assert exchange("refresh", rotated).status_code == 401
+    assert profile(second).status_code == 200
+    for _ in range(2):
+        assert exchange("logout", second).status_code == 204
+    assert exchange("refresh", second).status_code == 401
+    assert profile(second).status_code == 401
+
+
 @pytest.fixture
 def presentation(database):
     now = datetime.now(WARSAW)
@@ -197,6 +237,66 @@ def test_admin_reports_and_kitchen_csv(client, presentation):
     ) == (2, 2, 1)
     client.headers["Authorization"] = "Bearer " + issue_access(PRESENTATION.user)
     assert client.get(admin + "/ingredient-demand", params=params).status_code == 403
+
+
+def test_admin_filtered_history_and_customer_access(client, presentation):
+    root = API + "/admin"
+    client.headers["Authorization"] = "Bearer " + issue_access(presentation)
+    filters = {"user_id": str(PRESENTATION.user), "limit": 1}
+    first = client.get(root + "/orders", params=filters).json()
+    more = client.get(
+        root + "/orders", params={**filters, "cursor": first["next_cursor"]}
+    )
+    assert more.status_code == 200 and more.json()["items"] != first["items"]
+    wrong_scope = client.get(
+        root + "/orders",
+        params={**filters, "status": "ACTIVE", "cursor": first["next_cursor"]},
+    )
+    assert wrong_scope.status_code == 422
+    result = client.get(
+        root + "/orders",
+        params={
+            **filters,
+            "status": "ACTIVE",
+            "number": "pokaz-plan",
+            "city": "warsz",
+            "diet": "leśna",
+        },
+    )
+    (item,) = result.json()["items"]
+    order_id = item["order"]["id"]
+    detail = client.get(root + "/orders/" + order_id, params={"days_limit": 1}).json()
+    assert detail["order"]["customer_email"] == PRESENTATION.email
+    assert detail["payments"]
+    (day,) = detail["days"]
+    page = client.get(
+        root + "/orders/" + order_id,
+        params={"days_limit": 1, "days_cursor": detail["next_days_cursor"]},
+    )
+    assert page.status_code == 200 and page.json()["days"][0]["day"] != day["day"]
+    if day["day"]["status"] == "CANCELLED":
+        day = page.json()["days"][0]
+    deliveries = client.get(root + "/deliveries", params={"date": day["day"]["date"]})
+    assert any(
+        item["day"]["id"] == day["day"]["id"] for item in deliveries.json()["items"]
+    )
+    customers = client.get(root + "/users", params={"q": PRESENTATION.email}).json()
+    (customer,) = customers["items"]
+    summary = client.get(root + "/users/" + str(PRESENTATION.user)).json()
+    assert summary["user"] == customer["user"]
+    assert summary["statistics"] == customer["statistics"]
+    assert summary["available_point_units"] > 0
+    assert client.get(root + "/users/" + str(uuid4())).status_code == 404
+
+    client.headers["Authorization"] = "Bearer " + issue_access(PRESENTATION.user)
+    for path in (
+        "/orders",
+        "/orders/" + order_id,
+        "/users",
+        "/users/" + str(PRESENTATION.user),
+        "/deliveries/" + day["day"]["id"],
+    ):
+        assert client.get(root + path).status_code == 403
 
 
 def test_delivery_changes_and_history(client, database, presentation):

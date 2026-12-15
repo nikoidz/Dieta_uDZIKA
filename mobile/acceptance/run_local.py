@@ -64,8 +64,12 @@ def main():
         raise SystemExit("Ustaw ANDROID_SERIAL na identyfikator testowego emulatora.")
     visual_theme = os.environ.get("DIETA_VISUAL_THEME")
     renewal = os.environ.get("DIETA_RENEWAL") == "1"
+    group_changes = os.environ.get("DIETA_GROUP_CHANGES") == "1"
+    export_csv = os.environ.get("DIETA_EXPORT_CSV") == "1"
     if visual_theme not in (None, "Dzienny", "Nocny"):
         raise SystemExit("DIETA_VISUAL_THEME przyjmuje Dzienny lub Nocny.")
+    if group_changes and renewal:
+        raise SystemExit("Odbiór zmian grupowych i przedłużenia wymaga osobnych baz.")
     pg = PostgresContainer("postgres:17", driver="psycopg", password=token_urlsafe(32))
     pg.ports["5432"] = ("127.0.0.1", None)
     with socket.socket() as listener, pg:
@@ -110,7 +114,11 @@ def main():
                     env[prefix + "visualTheme"] = visual_theme
                 if renewal:
                     env[prefix + "renewalCode"] = renewal_code(database)
-                if visual_theme or renewal:
+                if group_changes:
+                    env[prefix + "groupChanges"] = "1"
+                if export_csv:
+                    env[prefix + "exportCsv"] = "1"
+                if visual_theme or renewal or group_changes or export_csv:
                     env[prefix + "class"] = "pl.dietaudzika.app.LocalApiAcceptanceTest"
                 wrapper = "gradlew.bat" if os.name == "nt" else "gradlew"
                 subprocess.run(
@@ -150,6 +158,22 @@ def main():
                             conn, PRESENTATION.user, datetime.now(WARSAW).date()
                         )
                         assert balance == 8390, balance
+                    if group_changes:
+                        changes = conn.exec_driver_sql(
+                            """SELECT m.kind,m.status,count(md.day_id),sum((d.status='CANCELLED')::int)
+                            FROM order_modifications m
+                            JOIN modification_days md ON md.modification_id=m.id
+                            JOIN order_days d ON d.id=md.day_id
+                            JOIN orders o ON o.id=m.order_id
+                            WHERE o.user_id=%s AND o.order_number='POKAZ-PLAN'
+                              AND m.kind IN ('MODIFY_DAYS','CANCEL_DAYS') AND m.status<>'QUOTED'
+                            GROUP BY m.id,m.kind,m.status ORDER BY m.kind""",
+                            (PRESENTATION.user,),
+                        ).all()
+                        assert changes == [
+                            ("CANCEL_DAYS", "APPLIED", 2, 2),
+                            ("MODIFY_DAYS", "PENDING_PAYMENT", 2, 0),
+                        ], changes
             finally:
                 server.should_exit = True
                 thread.join()

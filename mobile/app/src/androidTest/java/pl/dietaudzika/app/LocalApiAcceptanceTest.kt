@@ -1,6 +1,8 @@
 package pl.dietaudzika.app
 
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -8,9 +10,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.UUID
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import pl.dietaudzika.app.core.formattedPrice
 
 class LocalApiAcceptanceTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
@@ -130,6 +134,79 @@ class LocalApiAcceptanceTest {
         tap("Wybierz dietę z rabatem")
     }
 
+    private fun groupChanges() {
+        tap("Historia zamówień")
+        val details = hasText("Szczegóły zamówienia") and hasClickAction()
+        ui.waitUntil(20_000) { ui.onAllNodes(details).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodes(details).onFirst().performScrollTo().performClick()
+        awaitText("POKAZ-PLAN", substring = true).assertExists()
+        tap("Zmień wybrane dostawy")
+        repeat(2) {
+            val add = hasText(" · Dodaj", substring = true) and hasClickAction()
+            ui.waitUntil(20_000) { ui.onAllNodes(add).fetchSemanticsNodes().isNotEmpty() }
+            ui.onAllNodes(add).onFirst().performScrollTo().performClick()
+            tap("Zmiana kaloryczności")
+            tap("2250 kcal")
+        }
+        tap("Sprawdź wspólną wycenę")
+        awaitText("Rozliczenie całej grupy").performScrollTo().assertIsDisplayed()
+        capture("grupa-wycena")
+        tap("Potwierdź zmiany wybranych dostaw")
+        awaitText("Zmiany czekają na dopłatę").assertExists()
+        tap("Wróć do zamówienia")
+        tap("Odbierz wynik zmiany dostaw")
+        awaitText("Zmiany czekają na dopłatę").assertExists()
+        ui.activityRule.scenario.recreate()
+        awaitText("Zmiany czekają na dopłatę").assertExists()
+        capture("grupa-doplata")
+        tap("Wróć do zamówienia")
+
+        tap("Anuluj wybrane dostawy")
+        val checkbox = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+        ui.waitUntil(20_000) { ui.onAllNodes(checkbox).fetchSemanticsNodes().size >= 2 }
+        repeat(2) { ui.onAllNodes(checkbox)[it].performScrollTo().performClick() }
+        tap("Sprawdź łączny zwrot")
+        tap("Potwierdź anulowanie wybranych dostaw")
+        awaitText("Potwierdzenie anulowania").assertExists()
+        capture("grupa-anulowanie")
+        tap("Gotowe")
+        tap("Zamów tę dietę ponownie")
+        tap("Oblicz cenę")
+        awaitText("Cena za 8 dni").performScrollTo().assertIsDisplayed()
+        awaitText(formattedPrice(68_000)).assertExists()
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+        repeat(2) { ui.onNodeWithContentDescription("Wstecz").performClick() }
+    }
+
+    private fun exportKitchenCsv() {
+        val filename = "dieta-odbior-${UUID.randomUUID()}.csv"
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        tap("Zapisz pełne zestawienie CSV")
+        val downloads = setOf("Downloads", "Pobrane")
+        val save = listOf("Save", "Zapisz")
+        ui.waitUntil(20_000) {
+            val root = automation.rootInActiveWindow ?: return@waitUntil false
+            root.packageName.toString().endsWith(".documentsui") &&
+                downloads.any { root.findAccessibilityNodeInfosByText(it).isNotEmpty() } &&
+                save.any { root.findAccessibilityNodeInfosByText(it).any { node -> node.isClickable } }
+        }
+        val root = requireNotNull(automation.rootInActiveWindow)
+        val filenameField = root.findAccessibilityNodeInfosByText("skladniki-")
+            .first { it.isEditable }
+        val value = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, filename)
+        }
+        check(filenameField.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value))
+        val button = save.asSequence().flatMap { root.findAccessibilityNodeInfosByText(it).asSequence() }
+            .first { it.isClickable }
+        check(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        awaitText("Zapisano plik CSV.").assertExists()
+        val output = automation.executeShellCommand("cat /sdcard/Download/$filename")
+        val content = ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use { it.readText() }
+        check(content.lineSequence().first().removePrefix("\uFEFF").startsWith("ingredient_id,name,grams,"))
+        check(content.lineSequence().drop(1).any { it.isNotBlank() })
+    }
+
     @Test fun customerHistoryAndAdminDashboardFromLocalApi() {
         val password = InstrumentationRegistry.getArguments().getString("acceptancePassword")
         assumeTrue("Wymaga lokalnej bazy odbiorowej z kontem pokazowym i administratorem", !password.isNullOrEmpty())
@@ -152,12 +229,21 @@ class LocalApiAcceptanceTest {
             ui.onNodeWithText("Daty").assertIsDisplayed()
         }
         capture("start")
+        if (InstrumentationRegistry.getArguments().getString("groupChanges") == "1") groupChanges()
         tap("Historia zamówień")
         awaitText("POKAZ-PLAN", substring = true).assertExists()
         ui.onNodeWithContentDescription("Wstecz").performClick()
         ui.onNodeWithText("Punkty").performClick()
         awaitText("Zarezerwowane").assertExists()
         capture("punkty")
+        if (InstrumentationRegistry.getArguments().getString("groupChanges") == "1") {
+            tap("Historia")
+            awaitText("Anulowanie wybranych dostaw").assertExists()
+            awaitText("Data wygaśnięcia partii").assertExists()
+            tap("Wygasające")
+            awaitText("Punkty z bliskim terminem wygaśnięcia").assertExists()
+            awaitText("Wygasa ", substring = true).assertExists()
+        }
         val renewalCode = InstrumentationRegistry.getArguments().getString("renewalCode")
         if (renewalCode == null) ui.onNodeWithText("Diety").performClick()
         else changeDeliveryAndOpenOffer(renewalCode)
@@ -232,6 +318,7 @@ class LocalApiAcceptanceTest {
         awaitText("Posiłki do przygotowania").assertExists()
         if (visualTheme != null) awaitText("Posiłki do przygotowania").performScrollTo()
         capture("kuchnia")
+        if (InstrumentationRegistry.getArguments().getString("exportCsv") == "1") exportKitchenCsv()
         ui.onNodeWithContentDescription("Wstecz").performClick()
         ui.onNodeWithText("Zamówienia").performClick()
         awaitText("POKAZ-PLAN", substring = true).assertExists()

@@ -9,6 +9,7 @@ from access import issue_access
 from api_common import WARSAW
 from catalog import uid
 from point_jobs import process_wallet
+from worker import JOB, claim, run_once
 
 ORDERS = "/api/v1/orders"
 
@@ -110,8 +111,60 @@ def test_equal_expiry_reservation_and_worker_replay(client, database, buyer):
         )
 
 
+def test_worker_reclaims_expired_lease_and_settles_expired_hold(
+    client, database, buyer
+):
+    lot = grant(database, buyer, 1500, 1)
+    purchase = confirm(client, quote(client, buyer, units=1000), uuid4()).json()
+    assert purchase["status"] == "PENDING_PAYMENT"
+    with database.begin() as conn:
+        run = claim(conn, JOB)
+        assert run is not None
+        conn.exec_driver_sql(
+            "UPDATE scheduled_job_runs SET lease_until=now()-interval '1 second' WHERE id=%s",
+            (run.id,),
+        )
+        conn.exec_driver_sql(
+            """UPDATE loyalty_point_lots SET issued_at=now()-interval '1 year',
+            expires_on=(now() AT TIME ZONE 'Europe/Warsaw')::date WHERE id=%s""",
+            (lot,),
+        )
+        for table, field in (("orders", "id"), ("loyalty_reservations", "order_id")):
+            conn.exec_driver_sql(
+                f"""UPDATE {table} SET created_at=now()-interval '2 days',
+                expires_at=now()-interval '1 day' WHERE {field}=%s""",
+                (purchase["id"],),
+            )
+    run_once(database)
+    run_once(database)
+    assert client.get(ORDERS + "/" + purchase["id"]).json()["status"] == "EXPIRED"
+    with database.connect() as conn:
+        assert (
+            conn.exec_driver_sql(
+                "SELECT status FROM loyalty_reservations WHERE order_id=%s",
+                (purchase["id"],),
+            ).scalar_one()
+            == "EXPIRED"
+        )
+        assert (
+            conn.exec_driver_sql(
+                "SELECT delta_units FROM loyalty_transactions WHERE lot_id=%s AND kind='EXPIRE'",
+                (lot,),
+            ).scalar_one()
+            == -1500
+        )
+        assert (
+            conn.exec_driver_sql(
+                "SELECT status FROM scheduled_job_runs WHERE job_name=%s ORDER BY started_at DESC LIMIT 1",
+                (JOB,),
+            ).scalar_one()
+            == "COMPLETED"
+        )
+
+
 @pytest.mark.parametrize(
-    "scenario", ["purchase", "cancelled_purchase", "expired_surcharge"]
+    "scenario",
+    ["purchase", "cancelled_purchase", "expired_surcharge", "group_surcharge"],
 )
 def test_sandbox_notification_and_replay(
     client, buyer, database, monkeypatch, scenario
@@ -152,6 +205,43 @@ def test_sandbox_notification_and_replay(
             json={"quote_id": change["id"]},
         ).is_success
         subject = {"modification_id": change["id"]}
+    elif scenario == "group_surcharge":
+        grant(database, buyer, 13000, 30)
+        purchase = confirm(
+            client, quote(client, buyer, count=2, units=13000), uuid4()
+        ).json()
+        root = ORDERS + "/" + purchase["id"]
+        days = client.get(root + "/days").json()["items"]
+        group = root + "/modify-days"
+        preview = client.post(
+            group + "/quote",
+            json={
+                "days": [
+                    {
+                        "day_id": d["id"],
+                        "change": {
+                            "kind": "CHANGE_CALORIES",
+                            "kcal": 2250,
+                            "version": d["version"],
+                        },
+                    }
+                    for d in days
+                ]
+            },
+        )
+        assert preview.status_code == 201 and preview.json()["payable_grosz"] > 0
+        change = preview.json()
+        headers = {"Idempotency-Key": str(uuid4())}
+        body = {"quote_id": change["id"]}
+        accepted = client.post(group, json=body, headers=headers)
+        assert accepted.json()["state"] == "PENDING_PAYMENT"
+        assert client.post(group, json=body, headers=headers).json() == accepted.json()
+        group_status = group + "/" + change["id"]
+        assert client.get(group_status).json()["state"] == "PENDING_PAYMENT"
+        assert [d["version"] for d in client.get(root + "/days").json()["items"]] == [
+            d["version"] for d in days
+        ]
+        subject = {"modification_id": change["id"]}
     else:
         purchase = confirm(client, quote(client, buyer), uuid4()).json()
         subject = {"order_id": purchase["id"]}
@@ -184,7 +274,18 @@ def test_sandbox_notification_and_replay(
         "methodId": 1,
         "statement": "TEST",
     }
-    notice["sign"] = p24.digest(notice, crc)
+    signature = p24.digest(notice, crc)
+    if scenario == "purchase":
+        invalid = client.post(
+            payments + "/przelewy24/callback", json={**notice, "sign": "0" * 96}
+        )
+        assert invalid.status_code == 403 and invalid.json()["code"] == "P24_SIGNATURE"
+        assert len(outgoing) == 1
+        assert (
+            client.get(payments + "/" + payment["id"] + "/status").json()["status"]
+            == "PENDING"
+        )
+    notice["sign"] = signature
     for _ in range(2):
         assert (
             client.post(payments + "/przelewy24/callback", json=notice).status_code
@@ -193,7 +294,9 @@ def test_sandbox_notification_and_replay(
     assert len(outgoing) == 2
     assert outgoing[1][2]["amount"] == payment["amount_grosz"]
     state = client.get(payments + "/" + payment["id"] + "/status").json()
-    assert state["status"] == ("VERIFIED" if scenario == "purchase" else "REVIEW")
+    assert state["status"] == (
+        "VERIFIED" if scenario in ("purchase", "group_surcharge") else "REVIEW"
+    )
     order = client.get(ORDERS + "/" + purchase["id"]).json()
     assert order["status"] == (
         "PENDING_PAYMENT" if scenario == "cancelled_purchase" else "ACTIVE"
@@ -205,6 +308,13 @@ def test_sandbox_notification_and_replay(
             and unchanged["day"]["kcal"] == 2000
         )
         assert unchanged["change_history"] == []
+    if scenario == "group_surcharge":
+        assert client.get(group_status).json()["state"] == "APPLIED"
+        for day in days:
+            detail = client.get(root + "/days/" + day["id"]).json()
+            assert detail["day"]["version"] == day["version"] + 1
+            assert detail["day"]["kcal"] == 2250
+            assert len(detail["change_history"]) == 1
     with database.connect() as conn:
         assert (
             conn.exec_driver_sql(
@@ -224,6 +334,99 @@ def race(client, requests):
 
     with ThreadPoolExecutor(max_workers=len(requests)) as pool:
         return list(pool.map(run, requests))
+
+
+def test_group_cancellation_returns_points_to_original_lots(client, database, buyer):
+    lots = {
+        grant(database, buyer, 7000, 30): 7000,
+        grant(database, buyer, 6000, 60): 6000,
+    }
+    purchase = confirm(client, quote(client, buyer, count=2, units=13000), uuid4())
+    assert purchase.status_code == 201 and purchase.json()["status"] == "ACTIVE"
+    root = ORDERS + "/" + purchase.json()["id"]
+    days = client.get(root + "/days").json()["items"]
+    group = root + "/cancel-days"
+    preview = client.post(
+        group + "/quote",
+        json={"days": [{"day_id": d["id"], "version": d["version"]} for d in days]},
+    )
+    assert preview.status_code == 201 and preview.json()["refund_units"] == 13000
+    body = {"quote_id": preview.json()["id"]}
+    headers = {"Idempotency-Key": str(uuid4())}
+    result = client.post(group, json=body, headers=headers)
+    assert result.status_code == 200
+    assert client.post(group, json=body, headers=headers).json() == result.json()
+    assert {row["day_id"]: row["date"] for row in result.json()["changes"]} == {
+        d["id"]: d["date"] for d in days
+    }
+    assert all(
+        d["status"] == "CANCELLED" for d in client.get(root + "/days").json()["items"]
+    )
+    wallet = "/api/v1/loyalty"
+    assert client.get(wallet + "/wallet").json()["available_units"] == 13000
+    lot_page = client.get(wallet + "/lots", params={"limit": 1}).json()
+    assert lot_page["items"][0]["id"] == str(next(iter(lots)))
+    assert client.get(
+        wallet + "/lots", params={"cursor": lot_page["next_cursor"]}
+    ).json()["items"][0]["id"] == str(next(reversed(lots)))
+    assert [lot["id"] for lot in client.get(wallet + "/expiring").json()["items"]] == [
+        str(next(iter(lots)))
+    ]
+    history = client.get(wallet + "/transactions", params={"limit": 1}).json()
+    tail = client.get(
+        wallet + "/transactions", params={"cursor": history["next_cursor"]}
+    ).json()
+    entries = history["items"] + tail["items"]
+    assert sum(entry["delta_units"] for entry in entries) == 13000
+    refunds = [entry for entry in entries if entry.get("change_id") == body["quote_id"]]
+    assert sum(entry["delta_units"] for entry in refunds) == 13000
+    assert {entry["change_kind"] for entry in refunds} == {"CANCEL_DAYS"}
+    with database.connect() as conn:
+        restored = conn.exec_driver_sql(
+            """SELECT lot_id,sum(delta_units) FROM loyalty_transactions
+            WHERE lot_id=ANY(%s) AND delta_units>0 AND kind<>'GRANT' GROUP BY lot_id""",
+            (list(lots),),
+        )
+        assert dict(restored.all()) == lots
+
+
+def test_concurrent_cancellations_refund_once(client, database, buyer):
+    lot = grant(database, buyer, 6500, 30)
+    purchase = confirm(client, quote(client, buyer, units=6500), uuid4())
+    assert purchase.status_code == 201 and purchase.json()["status"] == "ACTIVE"
+    root = ORDERS + "/" + purchase.json()["id"]
+    (day,) = client.get(root + "/days").json()["items"]
+    path = root + "/days/" + day["id"]
+    choice = {"kind": "CANCEL_DAY", "version": day["version"]}
+    previews = [
+        client.post(path + "/modification-quote", json=choice) for _ in range(2)
+    ]
+    assert all(preview.status_code == 201 for preview in previews)
+    barrier = Barrier(2)
+
+    def cancel(preview):
+        barrier.wait(timeout=10)
+        return client.post(
+            path + "/cancel",
+            json={"quote_id": preview.json()["id"]},
+            headers={"Idempotency-Key": str(uuid4())},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(
+            response.status_code for response in pool.map(cancel, previews)
+        ) == [200, 409]
+    detail = client.get(path).json()
+    assert detail["day"]["status"] == "CANCELLED"
+    assert len(detail["change_history"]) == 1
+    with database.connect() as conn:
+        assert (
+            conn.exec_driver_sql(
+                "SELECT sum(delta_units) FROM loyalty_transactions WHERE lot_id=%s",
+                (lot,),
+            ).scalar_one()
+            == 6500
+        )
 
 
 def test_parallel_confirmation_and_replay(client, database, buyer):

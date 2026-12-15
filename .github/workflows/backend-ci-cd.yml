@@ -4,7 +4,11 @@ on:
   pull_request:
     paths: &backend_paths
       - 'backend/**'
+      - 'requirements-dev.txt'
+      - 'docs/api/audit_responses.py'
       - 'docs/api/openapi.json'
+      - 'docs/api/verify_contract.py'
+      - 'docs/api/examples/**'
       - 'compose.yaml'
       - 'render.yaml'
       - '.dockerignore'
@@ -59,19 +63,23 @@ jobs:
           cache-dependency-path: |
             backend/requirements.txt
             backend/requirements-runtime.lock
+            requirements-dev.txt
       - name: Zainstaluj zależności
         run: |
-          python -m pip install -c backend/requirements-runtime.lock -r backend/requirements.txt ruff==0.17.6 'coverage>=7.10,<8'
+          python -m pip install -c backend/requirements-runtime.lock -r requirements-dev.txt
           python -m pip check
       - name: Ruff i kompilacja modułów
         run: |
           ruff check backend
           ruff format --check backend
           python -m compileall -q backend
+          python docs/api/verify_contract.py
       - name: Testy jednostkowe
         run: coverage run --source=backend --omit='backend/tests/*' -m pytest backend/tests -m 'not integration' --junitxml=reports/unit.xml
       - name: Testy integracyjne z PostgreSQL
-        run: coverage run --append --source=backend --omit='backend/tests/*' -m pytest backend/tests -m integration --junitxml=reports/integration.xml
+        env:
+          PYTHONPATH: docs/api
+        run: coverage run --append --source=backend --omit='backend/tests/*' -m pytest -p audit_responses backend/tests -m integration --junitxml=reports/integration.xml
       - name: Raport pokrycia backendu
         if: ${{ !cancelled() && hashFiles('.coverage') != '' }}
         run: |
@@ -116,7 +124,7 @@ jobs:
         id: version
         run: |
           if git merge-base --is-ancestor "$GITHUB_SHA" HEAD &&
-             git diff --quiet "$GITHUB_SHA" HEAD -- backend docs/api/openapi.json compose.yaml render.yaml .dockerignore .env.example .github/workflows/backend-ci-cd.yml; then
+             git diff --quiet "$GITHUB_SHA" HEAD -- backend requirements-dev.txt docs/api/audit_responses.py docs/api/openapi.json docs/api/verify_contract.py docs/api/examples compose.yaml render.yaml .dockerignore .env.example .github/workflows/backend-ci-cd.yml; then
             echo "current=true" >> "$GITHUB_OUTPUT"
           else
             echo "Pominięto wdrożenie starszego commita $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
