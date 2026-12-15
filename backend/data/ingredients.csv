@@ -1,0 +1,59 @@
+key,name,class,allergens,kcal,protein,fat,carbs,fibre
+oats,Płatki owsiane,grain,GLUTEN,370,13,7,60,10
+buckwheat,Kasza gryczana sucha,grain,,343,13,3,68,10
+rice,Ryż brązowy suchy,grain,,360,8,3,75,4
+millet,Kasza jaglana sucha,grain,,378,11,4,73,8
+bread,Chleb żytni,grain,GLUTEN,250,8,3,47,6
+pasta,Makaron pełnoziarnisty suchy,grain,GLUTEN,350,13,2,67,8
+flour,Mąka pszenna,grain,GLUTEN,340,11,1,70,3
+egg,Jajo kurze,egg,EGG,143,13,10,1,0
+skyr,Skyr naturalny,dairy,MILK,63,11,0.2,4,0
+curd,Twaróg półtłusty,dairy,MILK,133,19,5,3,0
+yogurt,Jogurt grecki,dairy,MILK,97,9,5,4,0
+feta,Ser feta,dairy,MILK,265,14,21,4,0
+cream,Śmietanka 30%,dairy,MILK,292,2,30,3,0
+chicken,Pierś kurczaka,poultry,,110,23,2,0,0
+turkey,Pierś indyka,poultry,,104,24,1,0,0
+beef,Wołowina,red_meat,,185,21,11,0,0
+boar,Mięso dzika,game,,122,22,3,0,0
+deer,Mięso jelenia,game,,120,23,3,0,0
+salmon,Łosoś,fish,FISH,208,20,13,0,0
+cod,Dorsz,fish,FISH,82,18,1,0,0
+tuna,Tuńczyk,fish,FISH,116,26,1,0,0
+shrimp,Krewetki,shellfish,CRUSTACEANS,85,20,1,0,0
+tofu,Tofu naturalne,legume,SOY,125,14,7,2,1
+beans,Fasola biała ugotowana,legume,,127,9,0.5,19,6
+lentils,Soczewica ugotowana,legume,,116,9,0.4,17,8
+chickpeas,Ciecierzyca ugotowana,legume,,164,9,3,22,8
+oil,Oliwa,plant_fat,,884,0,100,0,0
+coconut,Mleczko kokosowe,plant_fat,,190,2,19,3,1
+chia,Nasiona chia,seed,,486,17,31,8,34
+pumpkin,Pestki dyni,seed,,560,30,49,5,6
+sesame,Sezam,seed,SESAME,573,18,50,12,12
+walnut,Orzech włoski,nut,NUTS,654,15,65,7,7
+almond,Migdały,nut,NUTS,579,21,50,9,13
+avocado,Awokado,fruit,,160,2,15,2,7
+apple,Jabłko,fruit,,52,0.3,0.2,12,2
+pear,Gruszka,fruit,,57,0.4,0.1,12,3
+plum,Śliwka,fruit,,46,0.7,0.3,10,1
+berries,Jagody,fruit,,57,0.7,0.3,12,2
+raspberry,Maliny,fruit,,52,1,1,5,7
+lemon,Cytryna,fruit,,29,1,0.3,6,3
+cocoa,Kakao,seed,,228,20,14,14,33
+tomato,Pomidor,vegetable,,18,0.9,0.2,3,1
+pepper,Papryka,vegetable,,31,1,0.3,5,2
+zucchini,Cukinia,vegetable,,17,1,0.3,2,1
+spinach,Szpinak,vegetable,,23,3,0.4,1.5,2
+broccoli,Brokuł,vegetable,,34,3,0.4,4,3
+cauliflower,Kalafior,vegetable,,25,2,0.3,3,2
+beet,Burak,vegetable,,43,2,0.2,8,3
+carrot,Marchew,vegetable,,41,1,0.2,7,3
+mushroom,Pieczarki,fungus,,22,3,0.3,2,1
+porcini,Borowiki,fungus,,34,4,0.4,3,3
+onion,Cebula,vegetable,,40,1,0.1,8,2
+olive,Oliwki,fruit,,116,1,11,3,2
+cucumber,Ogórek,vegetable,,15,0.7,0.1,2,1
+radish,Rzodkiewka,vegetable,,16,0.7,0.1,2,2
+dill,Koperek,herb,,43,3,1,5,2
+basil,Bazylia,herb,,23,3,0.6,1,2
+cinnamon,Cynamon,spice,,247,4,1,28,53

@@ -1,0 +1,7360 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Dieta Udzika",
+    "version": "1.0.0-design",
+    "description": "Kontrakt projektowy etapu 2. Czas zdarzeń w UTC, daty dostaw w Europe/Warsaw. Kwoty w groszach PLN, punkty w setnych punktu. Listy o zmiennej długości stosują paginację kursorem. Operacje zakupowe wymagają aktywnego, zweryfikowanego konta. Dostęp do zasobów klienta wymaga sprawdzenia właściciela."
+  },
+  "security": [
+    {
+      "accessToken": []
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "register",
+        "summary": "Zarejestruj konto klienta",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Przyjęto żądanie do przetworzenia."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "login",
+        "summary": "Rozpocznij sesję",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "refresh",
+        "summary": "Wymień refresh token i obróć jego rodzinę tokenów",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refresh"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "logout",
+        "summary": "Unieważnij rodzinę wskazanego tokena",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refresh"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "verifyEmail",
+        "summary": "Potwierdź rejestrację",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "resetPassword",
+        "summary": "Ustaw nowe hasło jednorazowym tokenem",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "forgotPassword",
+        "summary": "Zleć wiadomość resetującą",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Email"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Przyjęto żądanie do przetworzenia."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": [
+          "Sesja"
+        ],
+        "operationId": "resendVerification",
+        "summary": "Ponów wysyłkę linku",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Email"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Przyjęto żądanie do przetworzenia."
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "me",
+        "summary": "Pobierz profil zalogowanego klienta",
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "deleteAccount",
+        "summary": "Usuń konto po ponownym uwierzytelnieniu",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reauth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/dashboard": {
+      "get": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "dashboard",
+        "summary": "Pobierz dane startowe klienta",
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/statistics": {
+      "get": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "customerStatistics",
+        "summary": "Pobierz statystyki własnych zamówień",
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Statystyki całej historii zweryfikowanego konta wskazanego przez sesję. Ponowny zakup oznacza każde opłacone zamówienie po pierwszym. Dostawy są liczone według aktualnego statusu. spent_grosz obejmuje zweryfikowane wpłaty i dopłaty P24 Sandbox."
+      }
+    },
+    "/api/v1/users/me/change-password": {
+      "post": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "changePassword",
+        "summary": "Zmień hasło i unieważnij sesje",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/change-email": {
+      "post": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "changeEmail",
+        "summary": "Zleć weryfikację nowego adresu",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEmail"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Przyjęto żądanie do przetworzenia."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/confirm-email-change": {
+      "post": {
+        "tags": [
+          "Profil"
+        ],
+        "operationId": "confirmEmailChange",
+        "summary": "Potwierdź nowy adres jednorazowym tokenem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/diets": {
+      "get": {
+        "tags": [
+          "Katalog"
+        ],
+        "operationId": "diets",
+        "summary": "Przeglądaj katalog i wyszukuj diety",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/diets/{diet_id}": {
+      "get": {
+        "tags": [
+          "Katalog"
+        ],
+        "operationId": "diet",
+        "summary": "Pobierz opis i przykładowe menu",
+        "security": [],
+        "parameters": [
+          {
+            "name": "diet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/diets/{diet_id}/variants": {
+      "get": {
+        "tags": [
+          "Katalog"
+        ],
+        "operationId": "variants",
+        "summary": "Pobierz warianty wraz z cenami",
+        "security": [],
+        "parameters": [
+          {
+            "name": "diet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Variant"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/diets/{diet_id}/menu": {
+      "get": {
+        "tags": [
+          "Katalog"
+        ],
+        "operationId": "sampleMenu",
+        "summary": "Pobierz jadłospis na dzień i kaloryczność",
+        "security": [],
+        "parameters": [
+          {
+            "name": "diet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "kcal",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Kcal"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/availability": {
+      "get": {
+        "tags": [
+          "Kalendarz"
+        ],
+        "operationId": "availability",
+        "summary": "Pobierz dni w przedziale i powody blokad",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "skip_weekends",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDayPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/generate-dates": {
+      "post": {
+        "tags": [
+          "Kalendarz"
+        ],
+        "operationId": "generateDates",
+        "summary": "Wybierz kolejne dni lub sprawdź domknięty przedział",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateDates"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateSelection"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/validate-dates": {
+      "post": {
+        "tags": [
+          "Kalendarz"
+        ],
+        "operationId": "validateDates",
+        "summary": "Sprawdź ręczny wybór terminów",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateValidation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "addresses",
+        "summary": "Pobierz zapisane adresy klienta",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressViewPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "addAddress",
+        "summary": "Zapisz zweryfikowany adres",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{address_id}": {
+      "put": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "editAddress",
+        "summary": "Zaktualizuj adres i ponownie sprawdź jego zasięg",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "deleteAddress",
+        "summary": "Usuń adres z książki klienta",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operacja zakończona."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/validate": {
+      "post": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "validateAddress",
+        "summary": "Sprawdź promień dostawy dla adresu",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{address_id}/set-default": {
+      "post": {
+        "tags": [
+          "Adresy"
+        ],
+        "operationId": "defaultAddress",
+        "summary": "Ustaw jeden domyślny adres",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/quote": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "quoteOrder",
+        "summary": "Wyceń nowe zamówienie",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "createOrder",
+        "summary": "Zatwierdź wycenę i zarezerwuj punkty",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "orders",
+        "summary": "Pobierz historię własnych zamówień",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "pending_only",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Tylko zamówienia z otwartym terminem płatności."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/active": {
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "activeOrders",
+        "summary": "Pobierz wszystkie aktywne zamówienia klienta",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "order",
+        "summary": "Pobierz zapisane rozliczenie zamówienia",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/days": {
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "orderDays",
+        "summary": "Pobierz terminy jednego zamówienia",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/days/{day_id}": {
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "day",
+        "summary": "Pobierz posiłki, adres i historię dnia",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/days/{day_id}/modification-quote": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "quoteChange",
+        "summary": "Wyceń zmianę lub anulowanie dnia",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeQuote"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/days/{day_id}/modify": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "applyChange",
+        "summary": "Zatwierdź wycenioną zmianę dostawy",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/days/{day_id}/cancel": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "cancelDay",
+        "summary": "Zatwierdź wycenę typu CANCEL_DAY",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel-days/quote": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "quoteBatchCancel",
+        "summary": "Wyceń anulowanie grupy dni tego zamówienia",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchQuote"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel-days": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "cancelDays",
+        "summary": "Anuluj wszystkie dni zatwierdzonej wyceny w jednej transakcji",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/create": {
+      "post": {
+        "tags": [
+          "Płatności"
+        ],
+        "operationId": "createPayment",
+        "summary": "Zarejestruj próbę opłacenia zamówienia albo modyfikacji",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/status": {
+      "get": {
+        "tags": [
+          "Płatności"
+        ],
+        "operationId": "paymentStatus",
+        "summary": "Pobierz stan rozliczenia z serwera",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/cancel": {
+      "post": {
+        "tags": [
+          "Płatności"
+        ],
+        "operationId": "cancelPaymentAttempt",
+        "summary": "Anuluj bieżącą próbę płatności",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Zachowuje możliwość ponowienia przed upływem terminu. Zweryfikowana wpłata do anulowanej próby wymaga rozpatrzenia."
+      }
+    },
+    "/api/v1/payments/przelewy24/callback": {
+      "post": {
+        "tags": [
+          "Płatności"
+        ],
+        "operationId": "p24Callback",
+        "summary": "Odbierz powiadomienie operatora i zweryfikuj płatność",
+        "description": "Endpoint serwerowy P24. Wymaga podpisu w treści i niezależnej weryfikacji transakcji w Sandbox. Ponowne poprawne powiadomienie otrzymuje 200.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/P24Notice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/loyalty/wallet": {
+      "get": {
+        "tags": [
+          "Punkty"
+        ],
+        "operationId": "wallet",
+        "summary": "Pobierz saldo dostępne i rezerwacje",
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/loyalty/transactions": {
+      "get": {
+        "tags": [
+          "Punkty"
+        ],
+        "operationId": "pointHistory",
+        "summary": "Pobierz historię księgowań",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/loyalty/expiring": {
+      "get": {
+        "tags": [
+          "Punkty"
+        ],
+        "operationId": "expiringLots",
+        "summary": "Pobierz partie wygasające w podanym horyzoncie",
+        "parameters": [
+          {
+            "name": "within_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/loyalty/lots": {
+      "get": {
+        "tags": [
+          "Punkty"
+        ],
+        "operationId": "lots",
+        "summary": "Pobierz partie klienta z terminami ważności",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/validate": {
+      "post": {
+        "tags": [
+          "Promocje"
+        ],
+        "operationId": "validatePromotion",
+        "summary": "Wymień token z linku na promocję właściciela",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Promotion"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/available": {
+      "get": {
+        "tags": [
+          "Promocje"
+        ],
+        "operationId": "promotions",
+        "summary": "Pobierz aktywne promocje zalogowanego klienta",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminDashboard",
+        "summary": "Podsumuj pracę cateringu",
+        "x-required-role": "ADMIN",
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminOrders",
+        "summary": "Przeglądaj zamówienia z filtrami numeru, klienta, statusu i dostaw",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/OrderState"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Fragment numeru zamówienia."
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Miasto zapisane przy dostawie."
+          },
+          {
+            "name": "diet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Nazwa diety zapisanej przy dostawie."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Pierwsza data dostawy."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Ostatnia data dostawy."
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Zakres dat, miasto i nazwa diety dotyczą tej samej dostawy. Granice dat są włączne. Wyszukiwanie tekstowe dopasowuje fragment niezależnie od wielkości liter."
+      }
+    },
+    "/api/v1/admin/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminOrder",
+        "summary": "Pobierz szczegóły zamówienia klienta",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "days_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Liczba dostaw na stronę. Pominięcie zwraca wszystkie pozostałe dostawy."
+          },
+          {
+            "name": "days_cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "description": "Pozycja kolejnej strony dostaw tego zamówienia."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminUsers",
+        "summary": "Przeglądaj klientów",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminUser",
+        "summary": "Pobierz klienta i statystyki zakupów",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomer"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/statistics": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminStatistics",
+        "summary": "Oblicz zakupy i powroty klientów w okresie",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Obie daty są włączne w Europe/Warsaw. Okres dotyczy odpowiednio opłacenia zamówienia, weryfikacji wpłaty lub wydania punktów. Powrót klienta jest ustalany względem całej historii."
+      }
+    },
+    "/api/v1/admin/deliveries": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminDeliveries",
+        "summary": "Pobierz dostawy i adresy na wybraną datę",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDeliveryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Opłacone dostawy zaplanowane i zrealizowane w wybranym dniu. Adres i instrukcje pochodzą z zapisu danej dostawy. Kursor dotyczy tej samej daty i administratora."
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminPayments",
+        "summary": "Przeglądaj płatności w okresie",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Każda pozycja to jedna próba zapłaty za zamówienie lub dopłaty za zmianę. Obie daty obejmują całe dni utworzenia próby w Europe/Warsaw. Pozycje są uporządkowane od najnowszej. Pole modification_id wskazuje dopłatę."
+      }
+    },
+    "/api/v1/admin/ingredient-demand": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "ingredientDemand",
+        "summary": "Zsumuj składniki przypadające na okres dostaw",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "diet_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Przedział obejmuje obie daty dostaw. Filtr diety ogranicza składniki i liczniki. Filtr kategorii obejmuje składniki. Pole diets pokazuje liczbę zestawów i posiłków każdej diety w okresie."
+      }
+    },
+    "/api/v1/admin/ingredient-demand/export": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "exportDemand",
+        "summary": "Eksportuj zestawienie składników do CSV",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "diet_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "ingredient_id,name,grams,category,quantity,unit,grams_per_piece,from,to,diet_id\r\n"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/production-summary": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "production",
+        "summary": "Pobierz zaplanowane porcje do przygotowania",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Obie daty są włączne. Raport grupuje włączone porcje zaplanowanych, opłaconych dostaw według dnia, rodzaju diety, jej kaloryczności i identyfikatora posiłku. Pole grams oznacza łączną masę wszystkich porcji w wierszu."
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Stan usługi"
+        ],
+        "operationId": "live",
+        "summary": "Sprawdź, czy proces odpowiada",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Stan usługi"
+        ],
+        "operationId": "ready",
+        "summary": "Sprawdź gotowość API i bazy",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/estimate": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "estimateOrder",
+        "summary": "Oblicz cenę i następny próg w konfiguratorze przed wyborem adresu i dat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wstępna wycena dla wskazanej liczby dni.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estimate"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{payment_id}/confirm-return": {
+      "post": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "confirmReviewedReturn",
+        "summary": "Potwierdź zwrot wpłaty wymagającej rozpatrzenia",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Sprawdza zwrot w Sandboxie i zapisuje rozstrzygnięcie sprawy.",
+        "x-required-role": "ADMIN"
+      }
+    },
+    "/api/v1/orders/{order_id}/modify-days/quote": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "quoteGroupEdits",
+        "summary": "Wyceń zmiany wybranych dostaw",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupEditInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utworzono zasób.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupEditQuote"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/modify-days": {
+      "post": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "modifyDays",
+        "summary": "Potwierdź jedną wycenę dla zaznaczonych dostaw",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupEditResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/modify-days/{change_id}": {
+      "get": {
+        "tags": [
+          "Zamówienia"
+        ],
+        "operationId": "groupEditReceipt",
+        "summary": "Odczytaj bieżący stan rozliczenia wybranych dostaw",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupEditReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/deliveries/{day_id}": {
+      "get": {
+        "tags": [
+          "Administracja"
+        ],
+        "operationId": "adminDeliveryDetails",
+        "summary": "Pobierz menu i historię konkretnej opłaconej dostawy",
+        "parameters": [
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pomyślnie przetworzono żądanie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/Limited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-required-role": "ADMIN"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "Key": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Ten sam klucz i treść zwracają zapisany rezultat. Inna treść z tym kluczem daje 409."
+      },
+      "Limit": {
+        "in": "query",
+        "name": "limit",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 30
+        }
+      },
+      "Cursor": {
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "responses": {
+      "Invalid": {
+        "description": "Błędne dane wejściowe lub naruszona reguła biznesowa.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Brak ważnej sesji lub niepoprawne dane uwierzytelniające.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Brak uprawnienia, niezweryfikowane konto lub nieprawidłowe powiadomienie operatora.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Missing": {
+        "description": "Zasób nie istnieje lub należy do innego klienta.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Stan uległ zmianie, wycena wygasła lub trwa inne rozliczenie.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Limited": {
+        "description": "Limit żądań został przekroczony.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Chwilowy problem z zależnością serwera.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Kcal": {
+        "type": "integer",
+        "enum": [
+          1000,
+          1250,
+          1500,
+          1750,
+          2000,
+          2250,
+          2500
+        ]
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "CUSTOMER",
+          "ADMIN"
+        ]
+      },
+      "AccountState": {
+        "type": "string",
+        "enum": [
+          "UNVERIFIED",
+          "ACTIVE",
+          "DELETED"
+        ]
+      },
+      "OrderState": {
+        "type": "string",
+        "enum": [
+          "PENDING_PAYMENT",
+          "PAID",
+          "ACTIVE",
+          "COMPLETED",
+          "CANCELLED",
+          "EXPIRED"
+        ]
+      },
+      "DayState": {
+        "type": "string",
+        "enum": [
+          "SCHEDULED",
+          "LOCKED",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      "PaymentState": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "VERIFIED",
+          "FAILED",
+          "CANCELLED",
+          "EXPIRED",
+          "REVIEW"
+        ]
+      },
+      "ChangeState": {
+        "type": "string",
+        "enum": [
+          "PENDING_PAYMENT",
+          "APPLIED",
+          "FAILED",
+          "CANCELLED",
+          "EXPIRED"
+        ]
+      },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "CHANGE_DIET",
+          "CHANGE_CALORIES",
+          "REMOVE_MEAL",
+          "RESTORE_MEAL",
+          "CHANGE_ADDRESS",
+          "MOVE_DAY",
+          "CANCEL_DAY"
+        ]
+      },
+      "RoleToken": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token"
+        ]
+      },
+      "Bearer": {
+        "type": "string",
+        "enum": [
+          "Bearer"
+        ]
+      },
+      "Register": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "birth_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 1024,
+            "writeOnly": true
+          },
+          "accepted_demo_terms": {
+            "$ref": "#/components/schemas/Consent"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "birth_date",
+          "email",
+          "password",
+          "accepted_demo_terms"
+        ]
+      },
+      "Consent": {
+        "const": true,
+        "type": "boolean"
+      },
+      "Login": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "Refresh": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "Email": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "Token": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "Reset": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 12,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ]
+      },
+      "ChangePassword": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 12,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ]
+      },
+      "ChangeEmail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "new_email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_email"
+        ]
+      },
+      "Reauth": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "current_password"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "birth_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountState"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "birth_date",
+          "email",
+          "email_verified",
+          "role",
+          "status"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id",
+          "details"
+        ],
+        "description": "Pola walidacji są puste przy błędzie dotyczącym całej operacji."
+      },
+      "FieldError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "field",
+          "reason"
+        ]
+      },
+      "AddressInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "postal_code": {
+            "$ref": "#/components/schemas/Postcode"
+          },
+          "street": {
+            "type": "string"
+          },
+          "building": {
+            "type": "string",
+            "minLength": 1
+          },
+          "apartment": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "city",
+          "postal_code",
+          "building"
+        ]
+      },
+      "Postcode": {
+        "type": "string",
+        "pattern": "^[0-9]{2}-[0-9]{3}$"
+      },
+      "RegionResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deliverable": {
+            "type": "boolean"
+          },
+          "nearest_city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "distance_km": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "deliverable",
+          "nearest_city",
+          "distance_km"
+        ]
+      },
+      "CalendarDates": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 365,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "DayCount": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      },
+      "DateSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dates": {
+            "$ref": "#/components/schemas/CalendarDates"
+          },
+          "day_count": {
+            "$ref": "#/components/schemas/DayCount"
+          },
+          "skip_weekends": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dates",
+          "day_count",
+          "skip_weekends"
+        ]
+      },
+      "GenerateDates": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "day_count": {
+            "$ref": "#/components/schemas/DayCount"
+          },
+          "skip_weekends": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "start",
+          "day_count",
+          "skip_weekends"
+        ]
+      },
+      "DateValidation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "earliest": {
+            "type": "string",
+            "format": "date"
+          },
+          "rejected_dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "valid",
+          "earliest",
+          "rejected_dates"
+        ]
+      },
+      "CalendarDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "date",
+          "selectable"
+        ]
+      },
+      "Diet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "daily_from_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "image_url",
+          "daily_from_grosz"
+        ]
+      },
+      "DietDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diet": {
+            "$ref": "#/components/schemas/Diet"
+          },
+          "full_description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "sample_meals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "diet",
+          "full_description",
+          "rules",
+          "ingredients",
+          "allergens",
+          "sample_meals"
+        ]
+      },
+      "Variant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kcal": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "daily_price_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "kcal",
+          "daily_price_grosz"
+        ]
+      },
+      "Nutrition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kcal",
+          "protein_g",
+          "fat_g",
+          "carbs_g"
+        ]
+      },
+      "IngredientPortion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ingredient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grams": {
+            "type": "number",
+            "minimum": 0
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "ingredient_id",
+          "name",
+          "grams",
+          "allergens"
+        ]
+      },
+      "Meal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "meal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "weight_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientPortion"
+            }
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "meal_id",
+          "category",
+          "name",
+          "description",
+          "image_url",
+          "weight_g",
+          "nutrition",
+          "ingredients",
+          "allergens"
+        ]
+      },
+      "MealSlot": {
+        "type": "string",
+        "enum": [
+          "BREAKFAST",
+          "SECOND_BREAKFAST",
+          "LUNCH",
+          "SNACK",
+          "DINNER"
+        ]
+      },
+      "Menu": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cycle_day": {
+            "$ref": "#/components/schemas/CycleDay"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kcal": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Meal"
+            }
+          }
+        },
+        "required": [
+          "cycle_id",
+          "cycle_day",
+          "date",
+          "diet_id",
+          "kcal",
+          "actual",
+          "meals"
+        ]
+      },
+      "CycleDay": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 28
+      },
+      "QuoteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dates": {
+            "$ref": "#/components/schemas/CalendarDates"
+          },
+          "skip_weekends": {
+            "type": "boolean"
+          },
+          "requested_point_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "promotion_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link_receipt": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Potwierdzenie użycia kodu z wiadomości, powiązane z ofertą i klientem."
+          }
+        },
+        "required": [
+          "variant_id",
+          "address_id",
+          "dates",
+          "skip_weekends",
+          "requested_point_units"
+        ],
+        "description": "Wyłącznie wybory klienta. Serwer wycenia daty, wariant, promocję oraz punkty."
+      },
+      "Price": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "quantity_percent": {
+            "$ref": "#/components/schemas/Percent"
+          },
+          "renewal_percent": {
+            "$ref": "#/components/schemas/Percent"
+          },
+          "applied_percent": {
+            "$ref": "#/components/schemas/Percent"
+          },
+          "discount_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "net_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "points_used_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "applied_discount": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "QUANTITY",
+              "RENEWAL"
+            ]
+          }
+        },
+        "required": [
+          "base_grosz",
+          "quantity_percent",
+          "renewal_percent",
+          "applied_percent",
+          "discount_grosz",
+          "net_grosz",
+          "points_used_units",
+          "payable_grosz",
+          "applied_discount"
+        ],
+        "description": "Kwoty w groszach PLN. Jedna jednostka punktowa to 0,01 pkt o wartości jednego grosza. net = base − discount, payable = net − points_used."
+      },
+      "Percent": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "Quote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "day_count": {
+            "$ref": "#/components/schemas/DayCount"
+          },
+          "daily_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "max_point_units_by_price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Maksymalna liczba jednostek punktowych pokrywających cenę po rabacie, przed uwzględnieniem salda portfela."
+          },
+          "next_threshold_days": {
+            "type": "integer",
+            "description": "Liczba dodatkowych dni dostawy potrzebnych do następnego progu ilościowego.",
+            "minimum": 1
+          },
+          "granted_promotion_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total_savings_grosz": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Różnica między ceną bazową i należnością po rabacie i punktach."
+          }
+        },
+        "required": [
+          "id",
+          "expires_at",
+          "price",
+          "day_count",
+          "daily_grosz",
+          "total_savings_grosz"
+        ]
+      },
+      "ConfirmQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "quote_id"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "initial_variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day_count": {
+            "$ref": "#/components/schemas/DayCount"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diet_name": {
+            "type": "string"
+          },
+          "initial_kcal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "available_in_catalog": {
+            "type": "boolean"
+          },
+          "history_summary": {
+            "$ref": "#/components/schemas/OrderHistorySummary"
+          },
+          "renewal_offer": {
+            "$ref": "#/components/schemas/Promotion"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "initial_variant_id",
+          "day_count",
+          "price",
+          "created_at"
+        ]
+      },
+      "AddressView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "region": {
+            "$ref": "#/components/schemas/RegionResult"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "is_default",
+          "region"
+        ]
+      },
+      "Day": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diet_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kcal": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DayState"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "paid_value_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "can_modify": {
+            "type": "boolean"
+          },
+          "can_cancel": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "date",
+          "diet_id",
+          "diet_name",
+          "kcal",
+          "status",
+          "version",
+          "paid_value_grosz",
+          "can_modify",
+          "can_cancel"
+        ]
+      },
+      "DayMeal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meal": {
+            "$ref": "#/components/schemas/Meal"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "value_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "meal",
+          "included",
+          "value_grosz"
+        ]
+      },
+      "DayDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayMeal"
+            }
+          },
+          "change_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeEntry"
+            }
+          },
+          "pending_change": {
+            "type": "object",
+            "description": "Rozliczenie bieżącej zmiany oczekującej na dopłatę.",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "payable_grosz": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_points_units": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payment_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "payable_grosz",
+              "requested_points_units",
+              "expires_at"
+            ]
+          },
+          "pending_change_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "day",
+          "address",
+          "actual",
+          "meals",
+          "change_history"
+        ]
+      },
+      "ChangeEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "after": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "before_address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "after_address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "previous_meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayMeal"
+            }
+          },
+          "updated_meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayMeal"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "before",
+          "after",
+          "refund_units",
+          "surcharge_grosz"
+        ]
+      },
+      "Lot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "initial_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "balance_units": {
+            "description": "Niewydane jednostki partii, łącznie z jednostkami objętymi aktywną rezerwacją.",
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "reserved_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "order_number": {
+            "type": "string",
+            "description": "Numer powiązanego zamówienia właściciela, jeśli został zapisany."
+          },
+          "change_kind": {
+            "type": "string",
+            "description": "Rodzaj powiązanej zmiany dostawy, jeśli dotyczy."
+          }
+        },
+        "required": [
+          "id",
+          "granted_at",
+          "expires_on",
+          "initial_units",
+          "balance_units",
+          "reserved_units"
+        ]
+      },
+      "Wallet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "available_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "reserved_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "expiring_30d_units": {
+            "description": "Saldo aktywnych partii wygasających od jutra do trzydziestego dnia włącznie, według daty w Warszawie. Obejmuje również jednostki zarezerwowane.",
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "next_expiry": {
+            "type": "string",
+            "format": "date"
+          },
+          "available_value_grosz": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Równowartość dostępnych jednostek punktowych w groszach według obowiązującego przelicznika."
+          }
+        },
+        "required": [
+          "available_units",
+          "reserved_units",
+          "expiring_30d_units",
+          "available_value_grosz"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "change_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "delta_units": {
+            "type": "integer"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "order_number": {
+            "type": "string",
+            "description": "Numer powiązanego zamówienia właściciela, jeśli został zapisany."
+          },
+          "change_kind": {
+            "type": "string",
+            "description": "Rodzaj powiązanej zmiany dostawy, jeśli dotyczy."
+          }
+        },
+        "required": [
+          "id",
+          "lot_id",
+          "type",
+          "delta_units",
+          "occurred_at",
+          "expires_on"
+        ]
+      },
+      "EntryKind": {
+        "type": "string",
+        "enum": [
+          "GRANT",
+          "SPEND",
+          "RESTORE",
+          "EXPIRE"
+        ]
+      },
+      "Promotion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "percent": {
+            "$ref": "#/components/schemas/Percent"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reserved": {
+            "type": "boolean"
+          },
+          "link_receipt": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Zwracane podczas walidacji kodu z wiadomości. Przekaż przy wycenie z tą ofertą."
+          },
+          "earliest_delivery_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Najwcześniejszy dopuszczalny termin nowego zakupu na dzień walidacji kodu, w strefie Europe/Warsaw."
+          },
+          "source_last_delivery": {
+            "type": "string",
+            "format": "date",
+            "description": "Ostatnia zaplanowana lub zrealizowana dostawa zamówienia źródłowego podczas walidacji kodu."
+          },
+          "delivery_gap": {
+            "type": "boolean",
+            "description": "Zwracane przy znanym terminie ostatniej dostawy. Wartość true oznacza co najmniej jeden dzień przerwy przed najwcześniejszą nową dostawą."
+          }
+        },
+        "required": [
+          "id",
+          "source_order_id",
+          "percent",
+          "expires_at"
+        ]
+      },
+      "DayVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "day_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "day_id",
+          "version"
+        ]
+      },
+      "ChangeQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "$ref": "#/components/schemas/DayVersion"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "old_value_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "new_value_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "reserved_if_confirmed_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "proposed_day": {
+            "$ref": "#/components/schemas/DayDetails"
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "expires_at",
+          "old_value_grosz",
+          "new_value_grosz",
+          "refund_units",
+          "surcharge_grosz",
+          "reserved_if_confirmed_units",
+          "payable_grosz",
+          "kind",
+          "proposed_day"
+        ],
+        "description": "Podgląd dnia po operacji. Zapłata i zastosowanie zmiany następują oddzielnie."
+      },
+      "ChangeResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChangeState"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "day_id",
+          "state",
+          "refund_units",
+          "payable_grosz"
+        ]
+      },
+      "BatchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayVersion"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "BatchQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayVersion"
+            },
+            "minItems": 1
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "refund_units",
+          "expires_at"
+        ]
+      },
+      "BatchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeResult"
+            }
+          }
+        },
+        "required": [
+          "changes"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentState"
+          },
+          "amount_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/PLN"
+          },
+          "redirect_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "amount_grosz",
+          "currency"
+        ]
+      },
+      "PLN": {
+        "type": "string",
+        "enum": [
+          "PLN"
+        ]
+      },
+      "P24Notice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "merchantId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "posId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "originAmount": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/PLN"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "methodId": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "statement": {
+            "type": "string"
+          },
+          "sign": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "merchantId",
+          "posId",
+          "sessionId",
+          "amount",
+          "originAmount",
+          "currency",
+          "orderId",
+          "methodId",
+          "statement",
+          "sign"
+        ]
+      },
+      "UserStats": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "paid_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeat_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spent_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "paid_orders",
+          "repeat_orders",
+          "scheduled_days",
+          "completed_days",
+          "spent_grosz"
+        ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "active_orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "next_deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/Wallet"
+          },
+          "promotions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Promotion"
+            }
+          },
+          "quantity_discount_tiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "through_days": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "percent": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "from_days",
+                "through_days",
+                "percent"
+              ]
+            }
+          }
+        },
+        "required": [
+          "active_orders",
+          "next_deliveries",
+          "wallet",
+          "promotions",
+          "quantity_discount_tiers"
+        ]
+      },
+      "AdminDashboard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_deliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_payments_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "paid_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeat_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returning_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "popular_diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietCount"
+            }
+          },
+          "sandbox_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "demo_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "spent_point_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "registered_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "future_deliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveries_today": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveries_tomorrow": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled_deliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "link_renewals": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Opłacone zamówienia rozpoczęte ze zweryfikowanego linku e-mail."
+          },
+          "discounted_renewals": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Opłacone zamówienia z zastosowanym rabatem za przedłużenie."
+          }
+        },
+        "required": [
+          "customers",
+          "active_orders",
+          "scheduled_deliveries",
+          "verified_payments_grosz",
+          "paid_orders",
+          "repeat_orders",
+          "returning_customers",
+          "popular_diets",
+          "sandbox_grosz",
+          "demo_grosz",
+          "surcharge_grosz",
+          "spent_point_units",
+          "registered_users",
+          "verified_users",
+          "active_customers",
+          "future_deliveries",
+          "deliveries_today",
+          "deliveries_tomorrow",
+          "cancelled_deliveries",
+          "business_date",
+          "link_renewals",
+          "discounted_renewals"
+        ]
+      },
+      "AdminStats": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "paid_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeat_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returning_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_payments_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "popular_diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietCount"
+            }
+          },
+          "sandbox_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "demo_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "spent_point_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "link_renewals": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Opłacone zamówienia rozpoczęte ze zweryfikowanego linku e-mail."
+          },
+          "discounted_renewals": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Opłacone zamówienia z zastosowanym rabatem za przedłużenie."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "paid_orders",
+          "repeat_orders",
+          "returning_customers",
+          "verified_payments_grosz",
+          "popular_diets",
+          "sandbox_grosz",
+          "demo_grosz",
+          "surcharge_grosz",
+          "spent_point_units",
+          "link_renewals",
+          "discounted_renewals"
+        ]
+      },
+      "DietCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orders": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "diet_id",
+          "name",
+          "orders"
+        ]
+      },
+      "Demand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ingredient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grams": {
+            "type": "number",
+            "minimum": 0
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "szt."
+            ]
+          },
+          "grams_per_piece": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ingredient_id",
+          "name",
+          "grams",
+          "category",
+          "quantity",
+          "unit"
+        ]
+      },
+      "Production": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kcal": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "meal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meal_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "portions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "grams": {
+            "type": "number",
+            "minimum": 0
+          },
+          "diet_name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "date",
+          "diet_id",
+          "kcal",
+          "meal_id",
+          "meal_name",
+          "portions",
+          "grams",
+          "diet_name"
+        ]
+      },
+      "AdminCustomer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminCustomerContact"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/AdminCustomerStatistics"
+          },
+          "available_point_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Saldo dostępne w szczegółach klienta, w setnych punktu."
+          }
+        },
+        "required": [
+          "user",
+          "statistics"
+        ]
+      },
+      "AdminOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/Order"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_email": {
+            "type": "string",
+            "format": "email",
+            "description": "Dostępny w szczegółach istniejącego konta."
+          }
+        },
+        "required": [
+          "order",
+          "customer_id",
+          "customer_name"
+        ]
+      },
+      "AdminDelivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "order_number": {
+            "type": "string",
+            "minLength": 1
+          },
+          "customer_name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "day",
+          "customer_id",
+          "address",
+          "order_number",
+          "customer_name"
+        ]
+      },
+      "AdminPayment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/Payment"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "related_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Zamówienie powiązane z próbą bezpośrednio lub przez modyfikację."
+          },
+          "order_number": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "payment",
+          "customer_id",
+          "provider",
+          "created_at",
+          "related_order_id",
+          "order_number"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ChangeInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "CHANGE_DIET"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "variant_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "variant_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "CHANGE_CALORIES"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "kcal": {
+                "$ref": "#/components/schemas/Kcal"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "kcal"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "REMOVE_MEAL"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "day_meal_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "day_meal_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "RESTORE_MEAL"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "day_meal_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "day_meal_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "CHANGE_ADDRESS"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "address_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "address_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "MOVE_DAY"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              },
+              "delivery_date": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "kind",
+              "version",
+              "delivery_date"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "CANCEL_DAY"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "requested_point_units": {
+                "type": "integer",
+                "minimum": 0,
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "version"
+            ]
+          }
+        ],
+        "description": "Wersja dotyczy wybranego dnia. CHANGE_DIET zachowuje dotychczasową kaloryczność, CHANGE_CALORIES zachowuje rodzaj diety."
+      },
+      "PaymentInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "order_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "order_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modification_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "modification_id"
+            ]
+          }
+        ]
+      },
+      "DietPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Diet"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "CalendarDayPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarDay"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AddressViewPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddressView"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "OrderPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "DayPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "EntryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "LotPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lot"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "PromotionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Promotion"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AdminOrderPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrder"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AdminOrderDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/AdminOrder"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayDetails"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPayment"
+            }
+          },
+          "next_days_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "days",
+          "payments"
+        ]
+      },
+      "AdminCustomerPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCustomer"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AdminDeliveryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDelivery"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AdminPaymentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPayment"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "DemandPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Demand"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenDietCount"
+            }
+          },
+          "deliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "meals": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "categories",
+          "diets",
+          "deliveries",
+          "meals"
+        ]
+      },
+      "ProductionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Production"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "EstimateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day_count": {
+            "$ref": "#/components/schemas/DayCount"
+          },
+          "promotion_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "variant_id",
+          "day_count"
+        ]
+      },
+      "Estimate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "daily_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "next_threshold_at_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next_better_discount": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "additional_days": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "additional_days",
+              "percent"
+            ]
+          }
+        },
+        "required": [
+          "daily_grosz",
+          "price"
+        ],
+        "description": "Wstępna wycena dla konfiguratora przed wyborem adresu i dat. next_threshold_at_days oznacza całkowitą liczbę dni następnego progu."
+      },
+      "OrderHistorySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "completed_days",
+          "cancelled_days",
+          "credited_point_units",
+          "p24_paid_grosz"
+        ],
+        "properties": {
+          "completed_days": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cancelled_days": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "credited_point_units": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "p24_paid_grosz": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "payment_provider": {
+            "type": "string"
+          },
+          "payment_status": {
+            "$ref": "#/components/schemas/PaymentState"
+          }
+        }
+      },
+      "GroupEditInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "day_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "change": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "CHANGE_DIET"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "variant_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "variant_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "CHANGE_CALORIES"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "kcal": {
+                          "$ref": "#/components/schemas/Kcal"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "kcal"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "REMOVE_MEAL"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "day_meal_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "day_meal_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "RESTORE_MEAL"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "day_meal_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "day_meal_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "CHANGE_ADDRESS"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "address_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "address_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "MOVE_DAY"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requested_point_units": {
+                          "const": 0
+                        },
+                        "delivery_date": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "delivery_date"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "day_id",
+                "change"
+              ]
+            },
+            "minItems": 1
+          },
+          "requested_point_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "GroupEditPreviewDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "day_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "original_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "day": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "included": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "included"
+              ]
+            },
+            "minItems": 1
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "day_id",
+          "version",
+          "kind",
+          "original_date",
+          "day",
+          "actual",
+          "address",
+          "meals",
+          "refund_units",
+          "surcharge_grosz"
+        ]
+      },
+      "GroupEditQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupEditPreviewDay"
+            },
+            "minItems": 1
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "surcharge_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "reserved_if_confirmed_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "expires_at",
+          "refund_units",
+          "surcharge_grosz",
+          "reserved_if_confirmed_units",
+          "payable_grosz"
+        ]
+      },
+      "GroupEditResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "day_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "refund_units": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "format": "int64"
+                },
+                "surcharge_grosz": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "format": "int64"
+                }
+              },
+              "required": [
+                "day_id",
+                "date",
+                "refund_units",
+                "surcharge_grosz"
+              ]
+            },
+            "minItems": 1
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChangeState"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "state",
+          "refund_units",
+          "payable_grosz"
+        ]
+      },
+      "GroupEditReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChangeState"
+          },
+          "refund_units": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "payable_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "payment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "refund_units",
+          "payable_grosz",
+          "expires_at",
+          "payment_id"
+        ]
+      },
+      "AdminCustomerContact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountState"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "email",
+          "email_verified",
+          "status",
+          "created_at"
+        ]
+      },
+      "AdminCustomerStatistics": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "paid_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeat_orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spent_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "ordered_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "discounted_renewals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "link_renewals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown_source_renewals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "demo_grosz": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "favorite_diet": {
+            "type": "string",
+            "description": "Najczęściej zamawiana dieta. Przy remisie decyduje ostatni zakup."
+          }
+        },
+        "required": [
+          "paid_orders",
+          "repeat_orders",
+          "scheduled_days",
+          "completed_days",
+          "spent_grosz",
+          "ordered_days",
+          "cancelled_days",
+          "discounted_renewals",
+          "link_renewals",
+          "unknown_source_renewals",
+          "demo_grosz"
+        ]
+      },
+      "KitchenDietCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "meals": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "diet_id",
+          "name",
+          "deliveries",
+          "meals"
+        ]
+      }
+    }
+  }
+}

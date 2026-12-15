@@ -1,0 +1,241 @@
+package pl.dietaudzika.app
+
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+
+class LocalApiAcceptanceTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val visualTheme = InstrumentationRegistry.getArguments().getString("visualTheme")
+
+    private fun capture(screen: String) {
+        val directory = when (visualTheme) {
+            null -> return
+            "Dzienny" -> "day"
+            "Nocny" -> "night"
+            else -> error("Nieznany motyw odbioru")
+        }
+        check(ui.activity.resources.configuration.fontScale >= 1.5f)
+        ui.waitForIdle()
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val path = "/data/local/tmp/dieta-odbior/$directory"
+        fun run(command: String): String {
+            return ParcelFileDescriptor.AutoCloseInputStream(shell.executeShellCommand(command))
+                .bufferedReader().use { it.readText().trim() }
+        }
+        run("mkdir -p $path")
+        val file = "$path/$screen.png"
+        run("screencap -p $file")
+        check((run("stat -c %s $file").toLongOrNull() ?: 0L) > 0) { "Nie zapisano ekranu $screen" }
+    }
+
+    private fun awaitText(text: String, substring: Boolean = false): SemanticsNodeInteraction {
+        ui.waitUntil(20_000) {
+            ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
+        return ui.onAllNodesWithText(text, substring = substring).onFirst()
+    }
+
+    private fun tap(text: String) {
+        val button = hasText(text) and isEnabled() and hasClickAction()
+        ui.waitUntil(20_000) { ui.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(button).performScrollTo().assertIsDisplayed().performClick()
+    }
+
+    private fun login(email: String, password: String) {
+        awaitText("Adres e-mail").performTextReplacement(email)
+        awaitText("Hasło").performTextInput(password)
+        tap("Zaloguj się")
+    }
+
+    private fun selectTheme(theme: String) {
+        tap(theme)
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText(theme) and (isSelected() or isOn())).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun checkAccountForms() {
+        tap("Załóż konto")
+        awaitText("Adres e-mail").performScrollTo().performTextReplacement("brak-domeny")
+        awaitText("Podaj poprawny adres e-mail.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Zarejestruj konto").assertIsNotEnabled()
+        awaitText("Adres e-mail").performTextReplacement("test@dietaudzika.test")
+        ui.onNodeWithText("Podaj poprawny adres e-mail.").assertDoesNotExist()
+        awaitText("Hasło").performTextReplacement("przykladowe-haslo")
+        awaitText("Powtórz hasło").performTextReplacement("inne-haslo")
+        awaitText("Hasła muszą być jednakowe.").performScrollTo().assertIsDisplayed()
+        awaitText("Powtórz hasło").performTextReplacement("przykladowe-haslo")
+        ui.onNodeWithText("Hasła muszą być jednakowe.").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+
+        tap("Nie pamiętasz hasła?")
+        awaitText("Adres e-mail").performTextReplacement("brak-domeny")
+        awaitText("Podaj poprawny adres e-mail.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Wyślij link").assertIsNotEnabled()
+        capture("odzyskanie")
+        awaitText("Adres e-mail").performTextReplacement("pokaz@dietaudzika.test")
+        tap("Wyślij link")
+        awaitText("Jeśli istnieje konto z tym adresem", substring = true).performScrollTo().assertIsDisplayed()
+
+        login("pokaz@dietaudzika.test", "niepoprawne-haslo")
+        awaitText("Niepoprawny e-mail lub hasło.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Zaloguj się").assertIsNotEnabled()
+        capture("logowanie")
+    }
+
+    private fun changeDeliveryAndOpenOffer(code: String) {
+        ui.onNodeWithText("Start").performClick()
+        tap("POKAZ-DZIS")
+        tap("Szczegóły i zmiany dostawy")
+        awaitText("Zmiany i anulowanie tej dostawy są niedostępne.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Zmień lub anuluj dostawę").assertDoesNotExist()
+        capture("blokada")
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+
+        tap("POKAZ-PLAN")
+        tap("Szczegóły i zmiany dostawy")
+        tap("Zmień lub anuluj dostawę")
+        tap("Zmiana kaloryczności")
+        tap("Wyceń 1500 kcal")
+        awaitText("Zwrot do Skarbonki").assertExists()
+        awaitText("8,00 pkt").assertExists()
+        awaitText("Potwierdź zmianę").performScrollTo().assertIsDisplayed()
+        capture("zmiana")
+        tap("Potwierdź zmianę")
+        awaitText("Zmiana dostawy została zastosowana.").assertExists()
+        awaitText("2000 → 1500 kcal").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+
+        tap("Otwórz ofertę z e-maila")
+        awaitText("Kod oferty z e-maila").performTextReplacement("abc")
+        ui.onNodeWithText("Sprawdź ofertę").assertIsNotEnabled()
+        awaitText("Wklej cały 43-znakowy kod oferty.").assertExists()
+        awaitText("Kod oferty z e-maila").performTextReplacement("x".repeat(43))
+        tap("Sprawdź ofertę")
+        awaitText("Oferta jest niedostępna na tym koncie lub wygasła.").performScrollTo().assertIsDisplayed()
+        awaitText("Kod oferty z e-maila").performTextReplacement(code)
+        tap("Sprawdź ofertę")
+        awaitText("Rabat za przedłużenie").performScrollTo().assertIsDisplayed()
+        awaitText("10%").assertExists()
+        capture("oferta")
+        tap("Wybierz dietę z rabatem")
+    }
+
+    @Test fun customerHistoryAndAdminDashboardFromLocalApi() {
+        val password = InstrumentationRegistry.getArguments().getString("acceptancePassword")
+        assumeTrue("Wymaga lokalnej bazy odbiorowej z kontem pokazowym i administratorem", !password.isNullOrEmpty())
+        check(ui.activity.getString(R.string.api_origin) == "http://10.0.2.2:8000")
+        if (android.os.Build.VERSION.SDK_INT >= 37) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                ui.activity.packageName, android.Manifest.permission.ACCESS_LOCAL_NETWORK
+            )
+        }
+        tap("Zaloguj się")
+        if (visualTheme != null) selectTheme(visualTheme)
+        checkAccountForms()
+        login("pokaz@dietaudzika.test", requireNotNull(password))
+        awaitText("Witaj, Ola!").assertExists()
+        if (visualTheme != null) {
+            ui.onNodeWithText("Profil").performClick()
+            selectTheme(requireNotNull(visualTheme))
+            ui.onNodeWithText("Start").performClick()
+            awaitText("Witaj, Ola!").assertIsDisplayed()
+            ui.onNodeWithText("Daty").assertIsDisplayed()
+        }
+        capture("start")
+        tap("Historia zamówień")
+        awaitText("POKAZ-PLAN", substring = true).assertExists()
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+        ui.onNodeWithText("Punkty").performClick()
+        awaitText("Zarezerwowane").assertExists()
+        capture("punkty")
+        val renewalCode = InstrumentationRegistry.getArguments().getString("renewalCode")
+        if (renewalCode == null) ui.onNodeWithText("Diety").performClick()
+        else changeDeliveryAndOpenOffer(renewalCode)
+        tap("Dzika Klasyka")
+        awaitText("Liczba dni").performTextReplacement("366")
+        awaitText("Wpisz liczbę dni od 1 do 365.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Oblicz cenę").assertIsNotEnabled()
+        capture("liczba-dni")
+        awaitText("Liczba dni").performTextReplacement("1")
+        tap("Oblicz cenę")
+        tap("Wybierz terminy dostaw")
+        tap("Dobierz kolejne dni")
+        if (visualTheme != null) {
+            awaitText("Cena za 1 dzień").assertExists()
+            awaitText("1 z 1").assertExists()
+            awaitText("Dotknij przekreślonej", substring = true).assertExists()
+            awaitText("Od: ", substring = true).performScrollTo()
+        }
+        capture("terminy")
+        tap("Wybierz adres dostawy")
+        tap("Pobierz wycenę dostaw")
+        if (renewalCode != null) {
+            awaitText("Zastosowano rabat za przedłużenie (10%)").assertExists()
+            awaitText("Cena po rabacie").performScrollTo().assertIsDisplayed()
+            capture("rabat")
+        }
+        awaitText("Punkty do wykorzystania").performTextReplacement("999")
+        awaitText("Podaj liczbę od 0", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Przelicz wycenę").assertIsNotEnabled()
+        if (visualTheme != null) {
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            awaitText("Użyj maksimum").performScrollTo().assertIsDisplayed()
+        }
+        capture("limit-punktow")
+        tap("Użyj maksimum")
+        tap("Przelicz wycenę")
+        if (visualTheme != null) awaitText("Zamawiam za punkty").performScrollTo()
+        capture("podsumowanie")
+        tap("Zamawiam za punkty")
+        awaitText("Zamówienie przyjęte").assertExists()
+        tap("Zakończ i wróć na start")
+        if (renewalCode != null) {
+            ui.onNodeWithText("Punkty").performClick()
+            awaitText("83,90 pkt").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Start").performClick()
+            tap("Otwórz ofertę z e-maila")
+            awaitText("Kod oferty z e-maila").performTextReplacement(renewalCode)
+            tap("Sprawdź ofertę")
+            awaitText("Oferta jest niedostępna na tym koncie lub wygasła.").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithContentDescription("Wstecz").performClick()
+        }
+        ui.onNodeWithText("Profil").performClick()
+        selectTheme("Nocny")
+        selectTheme("Dzienny")
+        if (visualTheme == "Nocny") selectTheme("Nocny")
+        tap("Wyloguj się")
+        login("odbior-admin@dietaudzika.test", password)
+        awaitText("Zarejestrowani użytkownicy").assertExists()
+        if (visualTheme != null) {
+            awaitText("Aktywne zamówienia").performScrollTo()
+            val inTab = hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            for (label in listOf("Start", "Zamówienia", "Klienci", "Profil")) {
+                ui.onNode(hasText(label) and inTab, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
+                        val layouts = mutableListOf<TextLayoutResult>()
+                        check(read(layouts) && layouts.single().lineCount == 1) { "Podzielona etykieta: $label" }
+                    }
+            }
+        }
+        capture("administrator")
+        tap("Zapotrzebowanie kuchni")
+        awaitText("Posiłki do przygotowania").assertExists()
+        if (visualTheme != null) awaitText("Posiłki do przygotowania").performScrollTo()
+        capture("kuchnia")
+        ui.onNodeWithContentDescription("Wstecz").performClick()
+        ui.onNodeWithText("Zamówienia").performClick()
+        awaitText("POKAZ-PLAN", substring = true).assertExists()
+        ui.onNodeWithText("Klienci").performClick()
+        awaitText("Ola Pokazowa").assertExists()
+    }
+}

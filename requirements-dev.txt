@@ -1,0 +1,7 @@
+# Python 3.12. Narzędzia lokalne do testów, analizy i sprawdzania kontraktu.
+-r backend/requirements.txt
+tzdata>=2025.1
+coverage>=7.10,<8
+ruff==0.17.6
+jsonschema[format]>=4.26,<5
+openapi-spec-validator==0.8.5

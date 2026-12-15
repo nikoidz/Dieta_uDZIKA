@@ -1,0 +1,4 @@
+<resources>
+    <color name="launch_background">#101C24</color>
+    <item type="drawable" name="launch_logo">@drawable/dzik_noc</item>
+</resources>

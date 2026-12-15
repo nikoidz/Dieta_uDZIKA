@@ -1,0 +1,143 @@
+# Testy i stan pokrycia
+
+## Odbiór Androida z 13 grudnia 2026 r.
+
+Rozszerzony scenariusz urządzeniowy przeszedł z lokalnym FastAPI i PostgreSQL na ekranie 320 × 568 dp w obu motywach przy czcionce 150%. Obejmuje korektę danych konta oraz zamówienie po przekroczeniu zakresu dni i limitu punktów. Każdy przebieg zakończyła kontrola zapisanego zamówienia w bazie. [Zrzuty i obserwacje](ui/interfejs.md#formularze-na-telefonie-o-szerokości-320-dp)
+
+W dwóch kolejnych przebiegach klient zmienił kaloryczność dostawy i wykorzystał ofertę z Mailpit. Sprawdzono w Androidzie i PostgreSQL saldo po zwrocie i zakupie z rabatem. [Wynik rozliczenia](ui/interfejs.md#zmiana-dostawy-i-przedłużenie)
+
+## Odbiór lokalny z 11–12 grudnia 2026 r.
+
+**68 testów zaliczonych, 0 błędów i 0 pominiętych.** Backend 49/49, Android JVM 13/13, emulator 6/6. Pokrycie backendu wyniosło 76,38% (2926/3831 wierszy). Wyniki odnoszą się do kopii roboczej. Backend działał na Pythonie 3.12 i PostgreSQL 17, a klient na emulatorze Medium Phone z Androidem 17. Bazy i konta odbiorowe były jednorazowe. [Wyniki uruchomień](../IMPLEMENTATION_STATUS.md) · [Zakres każdego z 98 kryteriów](kryteria-akceptacji.md)
+
+| Obszar | Dowód |
+|---|---|
+| Backend | [JUnit Pytest](../reports/backend-testcontainers.xml), [pokrycie linii Pythona](../reports/coverage-final.xml) |
+| Android JVM | [Raport JUnit](../mobile/app/build/reports/tests/testDebugUnitTest/index.html) obejmuje reguły demo, HTTP przez MockWebServer i odczyt historii finalnego klienta przez repozytorium z MockK. |
+| Android na emulatorze | [Raport urządzeniowy](../mobile/app/build/reports/androidTests/connected/debug/index.html) i [przebieg odbioru z lokalnym serwerem](../reports/android-acceptance-final.txt) |
+| Kontrole techniczne | [Android Lint](../mobile/app/build/reports/lint-results-debug.html), [kompilacja i JUnit](../reports/android-jvm-final.txt), [budowa obrazu](../reports/docker-build.txt), [worker](../reports/worker.txt) |
+
+Raport pokrycia mierzy wiersze Pythona wykonane przez Pytest. Kod Kotlin, instrukcje SQL i działania zewnętrznego operatora mają osobne sprawdzenia.
+
+## Inwentarz backendu
+
+Każdy wiersz podaje cel przez nazwę operacji, wejście i oczekiwany efekt. Nazwy odpowiadają funkcjom w [backend/tests](../backend/tests). Poniższy inwentarz opisuje pierwotny zestaw. Dodatkowe przypadki obejmują [odbiór funkcjonalny](../backend/tests/test_acceptance.py) i [powiadomienia płatnicze oraz FEFO](../backend/tests/test_checkout.py).
+
+| Funkcja | Dane i oczekiwany wynik |
+|---|---|
+| test_catalog_pages_and_details | Strona po 3, wyszukiwanie diety wegańskiej i błędne ID → 8 diet bez duplikatów, szczegóły i obsłużone błędy. |
+| test_all_variants_and_menu_cycle | 56 wariantów i daty oddalone o 28 dni → zgodne porcje, alergeny, cena i energia ±2%. |
+| test_estimate_and_session | Leśna Uczta, 31 dni, różne tokeny → ochrona wyceny i cena według progów. |
+| test_promotion_read_only_and_pricing_from_database | Baza 7001 gr, oferta 10% → 8601 gr przed rabatem, remis na korzyść progu, brak rezerwacji. |
+| test_fixed_and_bounded_portions | Stała masa i limit gramów → skalowanie respektuje ograniczenia i odrzuca niemożliwy cel. |
+| test_lead_time_and_weekends | Wtorek 22.12.2026, weekendy włączone lub wyłączone → sobota albo poniedziałek jako pierwszy dzień. |
+| test_closed_range_and_holiday | Domknięty zakres i święto → dokładna liczba dni, błąd 422 dla niedoboru i nadmiaru. |
+| test_manual_selection | Ręczne listy dat → akceptacja poprawnej listy, odmowa duplikatów i niedozwolonych terminów. |
+| test_cursor_scope_and_midnight | Zmiana parametrów lub doby → stary kursor traci ważność. |
+| test_horizon_and_limits | Krótkie okno i obniżony limit → brak wyjścia poza skonfigurowane granice. |
+| test_calendar_requires_verified_account | Brak sesji lub weryfikacji → odpowiednio 401 albo 403. |
+| test_warsaw_midnight_and_leap_day | Chwile przy północy oraz 29 lutego → termin wyznaczony według Warszawy. |
+| test_persisted_quote | 31 dat w odwrotnej kolejności → zapis uporządkowany na 15 minut, do zapłaty 223975 gr. |
+| test_available_points_and_no_reservations | 7000 jednostek, 5300 zajętych, osobna partia wygasła → wycena 1700 bez nowej blokady. |
+| test_rejected_quote_leaves_no_row | Niepoprawny termin, liczba, adres, promocja lub sesja → błąd bez zapisu. |
+| test_owned_addresses_and_pagination | Dwa konta, kursor i archiwizacja → wyłącznie własne dostępne adresy. |
+| test_applied_promotion_only | Różne długości zakupu z ofertą → identyfikator promocji tylko przy jej zastosowaniu. |
+| test_parallel_confirmation_and_replay | Dwa równoczesne potwierdzenia jednego zakupu → jedna operacja i zgodne odpowiedzi. |
+| test_competing_orders_reserve_only_once | Dwa zakupy konkurujące o środki → jedna skuteczna rezerwacja. |
+| test_full_points_funding_and_promotion | Dwie partie, 5850 jednostek, oferta 10% → ACTIVE, poprawne finansowanie pięciu porcji. |
+| test_stale_quotes_leave_no_order | Osobno zmiana adresu, upływ ważności i wycofanie receptury → konflikt bez zamówienia. |
+| test_cannot_confirm_other_customer_quote | Cudzy identyfikator wyceny → brak możliwości potwierdzenia. |
+| test_purchased_snapshots_survive_catalogue_and_address_edits | Edycje po zakupie → pierwotna porcja i adres pozostają w historii. |
+| test_demo_can_be_imported_twice | Dwa importy podstawowe w odstępie dwóch dni → dwoje klientów i trzy zamówienia. |
+| test_restore_of_expired_points | Zwrot po terminie partii → przywrócenie i natychmiastowe wygaśnięcie. |
+| test_history_and_active_pages | Trzy zakupy DEMO i kursor → właściwa kolejność, komplet stron i aktywny podzbiór. |
+| test_date_filters_and_archive | Zakres dat i historyczne zamówienie → właściwe dostawy i zachowane dane. |
+| test_access_checks_include_order_and_day | Obcy właściciel, złe powiązanie lub brak sesji → 404 albo 401. |
+| test_pending_change_and_cutoff | Oczekująca dopłata i przesunięcie daty → blokada zmian oraz właściwa granica dostępności. |
+| test_reference_catalog | Dane referencyjne → liczebności, reguły diet i skład receptur zgodne z katalogiem. |
+| test_cycle_overlap | Druga wersja o nakładającym się zakresie → naruszenie ograniczenia bazy. |
+| test_admin_bootstrap | Dwukrotne utworzenie administratora → jeden zapis i poprawny skrót Argon2id. |
+| test_refund_and_duplicate_confirmations | Równoległy zwrot, ponowienie zapłaty i anulowań → jednokrotne księgowania i poprawne saldo. |
+
+## Android
+
+Pierwsze 11 pozycji to [JUnit](../mobile/app/src/test), pozostałe to [testy urządzeniowe](../mobile/app/src/androidTest). Te przypadki wykonano ponownie razem z testami finalnego klienta. [Testy transportu i historii](../mobile/app/src/test/java/pl/dietaudzika/app/AccountApiTest.kt) · [Odbiór z rzeczywistym API](../mobile/app/src/androidTest/java/pl/dietaudzika/app/LocalApiAcceptanceTest.kt)
+
+| Funkcja | Dane i oczekiwany wynik |
+|---|---|
+| catalogProvidesAllVariants | Katalog demonstracyjny → wszystkie warianty. |
+| discountThresholds | Liczby dni wokół progów → odpowiedni procent. |
+| thirtyOneForestDays | Leśna Uczta na 31 dni → 2239,75 zł. |
+| tuesdayAllowsSaturday | Wtorek → najwcześniej sobota. |
+| automaticDatesSkipWeekendsAcrossYearBoundary | Przełom roku → kolejne terminy bez weekendów. |
+| downgradeAndCancellationReturnOnlyOriginalPayment | Obniżka i anulowanie → łącznie najwyżej pierwotna wartość. |
+| successiveDowngradesUseCurrentDayValueAndRespectCutoff | Dwie obniżki → druga liczona od nowej wartości, z kontrolą terminu. |
+| everyDietHasFiveMatchingPortionsAtTwoThousandKcal | 2000 kcal → pięć dopasowanych porcji w każdej diecie. |
+| enforcesThreeFullDaysAndMembership | Bliska lub obca data → odmowa zmiany. |
+| refundIsNetOfDiscountAndIssuedOnce | Powtórzone anulowanie → jeden zwrot po rabacie. |
+| refundExpiresOnAnniversaryAndHistoryRemains | Rocznica → brak dostępnych punktów, historia pozostaje. |
+| catalogCanBeFilteredAndReturnsFromDetails | Filtr i wejście w szczegóły → powrót do katalogu. |
+| configuresThirtyOneWeekdayDeliveriesAndSavesDraft | 31 dni bez weekendów → zapis szkicu. |
+| cancellationUpdatesCalendarAndWalletAndSurvivesRecreation | Anulowanie i odtworzenie aktywności → spójny kalendarz i saldo. |
+| dietChangesOnOneDayAndCancellationRefundsTheRemainder | Zmiana jednej daty → zwrot pozostałej wartości przy anulowaniu. |
+| oldRefundSurvivesUpgradeAndStaleConfirmationDoesNotCancelChangedDiet | Stary zapis oraz nieaktualne potwierdzenie → zachowany zwrot i ochrona zmienionej diety. |
+
+## Scenariusze rozszerzone
+
+Tabela opisuje docelowe scenariusze. Dla P1 sprawdzono granicę zasięgu, geokodowanie z testową odpowiedzią i pamięć podręczną, w tym odmowę zapisu po błędzie dostawcy. P2 obejmuje konflikt i ponowienie zmiany grupowej oraz powiadomienia symulowanego operatora, w tym spóźnioną dopłatę. W P3–P4 sprawdzono kolejność partii, powtórzenie zadań i ważność oferty. W P5–P6 porównano CSV z API, wynik 110 g i 3 sztuk jaj po pominięciu anulowanej dostawy oraz powroty klientów w zadanym okresie. W P7 wykonano procesy konta przez API i Mailpit oraz logowanie obu ról na emulatorze. W P8 potwierdzono ponowny import. Odbiór u operatora i na zdalnym wdrożeniu pozostaje otwarty.
+
+| Nr | Wejście i kryterium odbioru |
+|---|---|
+| P1 | Punkty w odległości 0, 50 i powyżej 50 km oraz błąd geokodera → zgoda, zgoda, odmowa, brak fałszywej weryfikacji. |
+| P2 | Zmiana grupowa, konflikt wersji, podwójny callback i spóźniona dopłata → atomowość, pojedynczy zwrot, REVIEW po terminie. |
+| P3 | Partie z identycznym terminem, rezerwacja i dwa przebiegi workera → stabilny wybór FEFO, brak podwójnego wygaśnięcia. |
+| P4 | Ostatnia dostawa za 3 dni, ponowienie wysyłki, kod po 168 godzinach → jedna oferta, wygasły kod odrzucony. |
+| P5 | Dwie porcje po 55 g jaja i jedna anulowana dostawa → 110 g, 3 sztuki, zgodność CSV z API i SQL. |
+| P6 | Jeden zakup przed okresem i dwa w nim → dwa powtórzenia jednego klienta, nowa wycena po ponowieniu. |
+| P7 | Android, Mailpit, dwa konta i administrator → aktywacja, logowanie, odzyskanie hasła i odmowa dostępu poza rolą. |
+| P8 | Powtórny import prezentacyjny, przebieg płatności sandbox, SMTP i wdrożenie demo → brak duplikatów, zgodność z [prezentacją](prezentacja.md). |
+
+## Powtórzenie i raport
+
+Polecenia PowerShell wykonuje się w katalogu projektu. Wymagane są Docker Desktop, środowisko Python z zależnościami projektu i coverage. Testcontainers tworzy osobny PostgreSQL i Mailpit. Alternatywny przebieg na istniejącym lokalnym PostgreSQL opisuje [instrukcja bazy](database/uruchomienie.md). Testy poczty korzystają z lokalnych portów SMTP i HTTP przekazanych w środowisku.
+
+```powershell
+uv pip install --python .venv/Scripts/python.exe -r backend/requirements.txt 'coverage>=7.10,<8'
+New-Item -ItemType Directory -Force reports | Out-Null
+.\.venv\Scripts\python.exe -m coverage run --source=backend '--omit=backend/tests/*' -m pytest -q backend/tests --postgres-container --junitxml=reports/backend-testcontainers.xml
+.\.venv\Scripts\python.exe -m coverage xml -o reports/coverage-final.xml
+```
+
+Dla Androida ustaw JDK Android Studio i wybierz uruchomiony emulator testowy przez `ANDROID_SERIAL`. W tym przebiegu użyto `emulator-5582`. [Program odbiorowy](../mobile/acceptance/run_local.py) zajmuje port 8000, uruchamia FastAPI i bazę pokazową, przekazuje jednorazowe hasło do testów i po zakupie sprawdza zamówienie w PostgreSQL. Emulator łączy się z serwerem debug przez `10.0.2.2`.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_SERIAL = 'emulator-5582'
+Push-Location mobile
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+Pop-Location
+.\.venv\Scripts\python.exe mobile/acceptance/run_local.py
+```
+
+### Odbiór wizualny Androida
+
+Na osobnym emulatorze testowym ustaw skalę tekstu 150%. Zmienna `DIETA_VISUAL_THEME` włącza zapis zrzutów podczas scenariusza klienta i administratora. Każde uruchomienie tworzy osobną bazę PostgreSQL. Polecenia zakładają ustawione wcześniej `JAVA_HOME` i `ANDROID_SERIAL`.
+
+Aby powtórzyć wariant telefonu o szerokości 320 dp, przed ustawieniem skali tekstu wykonaj na tym emulatorze `adb -s $env:ANDROID_SERIAL shell wm size 640x1136` oraz `adb -s $env:ANDROID_SERIAL shell wm density 320`. Scenariusz sprawdza poprawienie błędnego adresu e-mail i powtórzonego hasła, ponowienie logowania po odmowie serwera oraz korektę liczby dni i punktów przed zakupem.
+
+Wariant ze zmianą dostawy i przedłużeniem uruchom, ustawiając `$env:DIETA_RENEWAL = '1'` przed pętlą. Skrypt tworzy jednorazową skrzynkę Mailpit i przekazuje kod z wiadomości do formularza Androida. Po zakończeniu usuń ustawienie poleceniem `Remove-Item Env:DIETA_RENEWAL`, aby wrócić do zwykłego zakupu.
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb -s $env:ANDROID_SERIAL shell settings put system font_scale 1.5
+try {
+    foreach ($theme in 'Dzienny', 'Nocny') {
+        $env:DIETA_VISUAL_THEME = $theme
+        .\.venv\Scripts\python.exe mobile/acceptance/run_local.py
+        if ($LASTEXITCODE -ne 0) { throw "Nieudany przebieg: $theme" }
+    }
+    & $adb -s $env:ANDROID_SERIAL pull /data/local/tmp/dieta-odbior reports/
+} finally {
+    Remove-Item Env:DIETA_VISUAL_THEME -ErrorAction SilentlyContinue
+}
+```

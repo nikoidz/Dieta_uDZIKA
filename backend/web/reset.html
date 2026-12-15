@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nowe hasło · Dieta Udzika</title>
+<style>
+body { margin:0; background:#f7f4ec; color:#203d2f; font:1rem/1.5 system-ui,sans-serif }
+main { max-width:27rem; margin:9vh auto; padding:1.5rem }
+h1 { font:2.4rem/1.1 Georgia,serif }
+label,input { display:block }
+input { box-sizing:border-box; width:100%; padding:.7rem; margin:.3rem 0 1rem; font:inherit }
+button { padding:.75rem 1.25rem; border:0; border-radius:.6rem; background:#294b36; color:white; font:inherit }
+button:disabled { opacity:.6 }
+</style>
+<main>
+  <p>Dieta Udzika</p>
+  <h1>Ustaw nowe hasło</h1>
+  <form id="reset" hidden>
+    <label for="password">Nowe hasło (co najmniej 12 znaków)</label>
+    <input id="password" type="password" autocomplete="new-password" required>
+    <label for="repeat">Powtórz nowe hasło</label>
+    <input id="repeat" type="password" autocomplete="new-password" required>
+    <button>Zapisz nowe hasło</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <noscript>Włącz JavaScript i otwórz link z wiadomości ponownie.</noscript>
+</main>
+<script src="/reset-hasla.js"></script>
+</html>

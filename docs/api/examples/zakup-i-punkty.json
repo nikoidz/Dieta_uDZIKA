@@ -1,0 +1,763 @@
+{
+  "title": "Zakup, zmiana jednego dnia, wykorzystanie zwrotu i anulowanie tego dnia",
+  "business_date": "2026-11-27",
+  "assumptions": "Dane fikcyjne. Aktywna sesja klienta i zweryfikowany adres. Adresy example.invalid są przykładowe. Wszystkie statusy są oczekiwanymi odpowiedziami kontraktu.",
+  "steps": [
+    {
+      "operationId": "quoteOrder",
+      "path": {},
+      "status": 201,
+      "request": {
+        "variant_id": "00000000-0000-4000-8000-000000000070",
+        "address_id": "00000000-0000-4000-8000-000000000090",
+        "dates": [
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-03",
+          "2026-12-04",
+          "2026-12-07",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10",
+          "2026-12-11",
+          "2026-12-14",
+          "2026-12-15",
+          "2026-12-16",
+          "2026-12-17",
+          "2026-12-18",
+          "2026-12-21",
+          "2026-12-22",
+          "2026-12-23",
+          "2026-12-24",
+          "2026-12-25",
+          "2026-12-28",
+          "2026-12-29",
+          "2026-12-30",
+          "2026-12-31",
+          "2027-01-01",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07",
+          "2027-01-08",
+          "2027-01-11",
+          "2027-01-12"
+        ],
+        "skip_weekends": true,
+        "requested_point_units": 0
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "expires_at": "2026-11-27T10:15:00Z",
+        "price": {
+          "base_grosz": 263500,
+          "quantity_percent": 15,
+          "renewal_percent": 0,
+          "applied_percent": 15,
+          "applied_discount": "QUANTITY",
+          "discount_grosz": 39525,
+          "net_grosz": 223975,
+          "points_used_units": 0,
+          "payable_grosz": 223975
+        },
+        "day_count": 31,
+        "daily_grosz": 8500,
+        "total_savings_grosz": 39525
+      }
+    },
+    {
+      "operationId": "createOrder",
+      "path": {},
+      "status": 201,
+      "request": {
+        "quote_id": "00000000-0000-4000-8000-000000000010"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "number": "DU-0001",
+        "status": "PENDING_PAYMENT",
+        "initial_variant_id": "00000000-0000-4000-8000-000000000070",
+        "day_count": 31,
+        "price": {
+          "base_grosz": 263500,
+          "quantity_percent": 15,
+          "renewal_percent": 0,
+          "applied_percent": 15,
+          "applied_discount": "QUANTITY",
+          "discount_grosz": 39525,
+          "net_grosz": 223975,
+          "points_used_units": 0,
+          "payable_grosz": 223975
+        },
+        "created_at": "2026-11-27T10:00:00Z"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000501"
+    },
+    {
+      "operationId": "createPayment",
+      "path": {},
+      "status": 201,
+      "request": {
+        "order_id": "00000000-0000-4000-8000-000000000011"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "status": "PENDING",
+        "amount_grosz": 223975,
+        "currency": "PLN",
+        "redirect_url": "https://sandbox.example.invalid/checkout"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000502"
+    },
+    {
+      "operationId": "paymentStatus",
+      "path": {
+        "payment_id": "00000000-0000-4000-8000-000000000012"
+      },
+      "status": 200,
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "status": "VERIFIED",
+        "amount_grosz": 223975,
+        "currency": "PLN"
+      },
+      "condition": "Po pozytywnej weryfikacji P24 przez backend w środowisku testowym."
+    },
+    {
+      "operationId": "order",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000011"
+      },
+      "status": 200,
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "number": "DU-0001",
+        "status": "ACTIVE",
+        "initial_variant_id": "00000000-0000-4000-8000-000000000070",
+        "day_count": 31,
+        "price": {
+          "base_grosz": 263500,
+          "quantity_percent": 15,
+          "renewal_percent": 0,
+          "applied_percent": 15,
+          "applied_discount": "QUANTITY",
+          "discount_grosz": 39525,
+          "net_grosz": 223975,
+          "points_used_units": 0,
+          "payable_grosz": 223975
+        },
+        "created_at": "2026-11-27T10:00:00Z",
+        "paid_at": "2026-11-27T10:00:00Z"
+      }
+    },
+    {
+      "operationId": "quoteChange",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000011",
+        "day_id": "00000000-0000-4000-8000-000000000021"
+      },
+      "status": 201,
+      "request": {
+        "kind": "CHANGE_DIET",
+        "version": 1,
+        "variant_id": "00000000-0000-4000-8000-000000000071"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "day": {
+          "day_id": "00000000-0000-4000-8000-000000000021",
+          "version": 1
+        },
+        "kind": "CHANGE_DIET",
+        "expires_at": "2026-11-27T10:15:00Z",
+        "old_value_grosz": 7225,
+        "new_value_grosz": 5525,
+        "refund_units": 1700,
+        "surcharge_grosz": 0,
+        "reserved_if_confirmed_units": 0,
+        "payable_grosz": 0,
+        "proposed_day": {
+          "day": {
+            "id": "00000000-0000-4000-8000-000000000021",
+            "order_id": "00000000-0000-4000-8000-000000000011",
+            "date": "2026-12-01",
+            "diet_id": "00000000-0000-4000-8000-000000000031",
+            "diet_name": "Dzika Klasyka",
+            "kcal": 2000,
+            "status": "SCHEDULED",
+            "version": 2,
+            "paid_value_grosz": 5525,
+            "can_modify": true,
+            "can_cancel": true
+          },
+          "address": {
+            "label": "Demo",
+            "city": "Warszawa",
+            "postal_code": "00-001",
+            "building": "1"
+          },
+          "actual": {
+            "kcal": 2000,
+            "protein_g": 112,
+            "fat_g": 64,
+            "carbs_g": 244
+          },
+          "meals": [
+            {
+              "id": "00000000-0000-4000-8000-000000000210",
+              "included": true,
+              "value_grosz": 1381,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000225",
+                "category": "BREAKFAST",
+                "name": "Owsianka z jagodami",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/0",
+                "weight_g": 340,
+                "nutrition": {
+                  "kcal": 500,
+                  "protein_g": 17,
+                  "fat_g": 16,
+                  "carbs_g": 72
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000235",
+                    "name": "Mieszanka recepturowa • Owies",
+                    "grams": 340,
+                    "allergens": [
+                      "Owies"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Owies"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000211",
+              "included": true,
+              "value_grosz": 553,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000226",
+                "category": "SECOND_BREAKFAST",
+                "name": "Kanapka z pastą jajeczną",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/1",
+                "weight_g": 130,
+                "nutrition": {
+                  "kcal": 200,
+                  "protein_g": 10,
+                  "fat_g": 8,
+                  "carbs_g": 22
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000236",
+                    "name": "Mieszanka recepturowa • Jaja",
+                    "grams": 130,
+                    "allergens": [
+                      "Jaja"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Jaja"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000212",
+              "included": true,
+              "value_grosz": 1934,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000227",
+                "category": "LUNCH",
+                "name": "Pieczony indyk z kaszą",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/2",
+                "weight_g": 510,
+                "nutrition": {
+                  "kcal": 700,
+                  "protein_g": 45,
+                  "fat_g": 20,
+                  "carbs_g": 85
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000237",
+                    "name": "Mieszanka recepturowa • Indyk",
+                    "grams": 510,
+                    "allergens": []
+                  }
+                ],
+                "allergens": []
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000213",
+              "included": true,
+              "value_grosz": 552,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000228",
+                "category": "SNACK",
+                "name": "Jogurt z malinami",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/3",
+                "weight_g": 235,
+                "nutrition": {
+                  "kcal": 200,
+                  "protein_g": 10,
+                  "fat_g": 4,
+                  "carbs_g": 31
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000238",
+                    "name": "Mieszanka recepturowa • Mleko",
+                    "grams": 235,
+                    "allergens": [
+                      "Mleko"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Mleko"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000214",
+              "included": true,
+              "value_grosz": 1105,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000229",
+                "category": "DINNER",
+                "name": "Sałatka z kurczakiem",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/4",
+                "weight_g": 370,
+                "nutrition": {
+                  "kcal": 400,
+                  "protein_g": 30,
+                  "fat_g": 16,
+                  "carbs_g": 34
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000239",
+                    "name": "Mieszanka recepturowa • Kurczak",
+                    "grams": 370,
+                    "allergens": []
+                  }
+                ],
+                "allergens": []
+              }
+            }
+          ],
+          "change_history": []
+        }
+      }
+    },
+    {
+      "operationId": "applyChange",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000011",
+        "day_id": "00000000-0000-4000-8000-000000000021"
+      },
+      "status": 200,
+      "request": {
+        "quote_id": "00000000-0000-4000-8000-000000000040"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "day_id": "00000000-0000-4000-8000-000000000021",
+        "state": "APPLIED",
+        "refund_units": 1700,
+        "payable_grosz": 0
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000506"
+    },
+    {
+      "operationId": "wallet",
+      "path": {},
+      "status": 200,
+      "response": {
+        "available_units": 1700,
+        "reserved_units": 0,
+        "expiring_30d_units": 0,
+        "next_expiry": "2027-11-27",
+        "available_value_grosz": 1700
+      }
+    },
+    {
+      "operationId": "quoteOrder",
+      "path": {},
+      "status": 201,
+      "request": {
+        "variant_id": "00000000-0000-4000-8000-000000000071",
+        "address_id": "00000000-0000-4000-8000-000000000090",
+        "dates": [
+          "2026-12-02"
+        ],
+        "skip_weekends": true,
+        "requested_point_units": 1700
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "expires_at": "2026-11-27T10:15:00Z",
+        "price": {
+          "base_grosz": 6500,
+          "quantity_percent": 0,
+          "renewal_percent": 0,
+          "applied_percent": 0,
+          "applied_discount": "NONE",
+          "discount_grosz": 0,
+          "net_grosz": 6500,
+          "points_used_units": 1700,
+          "payable_grosz": 4800
+        },
+        "day_count": 1,
+        "daily_grosz": 6500,
+        "total_savings_grosz": 1700
+      }
+    },
+    {
+      "operationId": "createOrder",
+      "path": {},
+      "status": 201,
+      "request": {
+        "quote_id": "00000000-0000-4000-8000-000000000050"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000051",
+        "number": "DU-0002",
+        "status": "PENDING_PAYMENT",
+        "initial_variant_id": "00000000-0000-4000-8000-000000000071",
+        "day_count": 1,
+        "price": {
+          "base_grosz": 6500,
+          "quantity_percent": 0,
+          "renewal_percent": 0,
+          "applied_percent": 0,
+          "applied_discount": "NONE",
+          "discount_grosz": 0,
+          "net_grosz": 6500,
+          "points_used_units": 1700,
+          "payable_grosz": 4800
+        },
+        "created_at": "2026-11-27T10:00:00Z"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000509"
+    },
+    {
+      "operationId": "createPayment",
+      "path": {},
+      "status": 201,
+      "request": {
+        "order_id": "00000000-0000-4000-8000-000000000051"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000052",
+        "status": "PENDING",
+        "amount_grosz": 4800,
+        "currency": "PLN",
+        "redirect_url": "https://sandbox.example.invalid/checkout"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000510"
+    },
+    {
+      "operationId": "paymentStatus",
+      "path": {
+        "payment_id": "00000000-0000-4000-8000-000000000052"
+      },
+      "status": 200,
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000052",
+        "status": "VERIFIED",
+        "amount_grosz": 4800,
+        "currency": "PLN"
+      },
+      "condition": "Po pozytywnej weryfikacji P24 przez backend w środowisku testowym."
+    },
+    {
+      "operationId": "order",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000051"
+      },
+      "status": 200,
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000051",
+        "number": "DU-0002",
+        "status": "ACTIVE",
+        "initial_variant_id": "00000000-0000-4000-8000-000000000071",
+        "day_count": 1,
+        "price": {
+          "base_grosz": 6500,
+          "quantity_percent": 0,
+          "renewal_percent": 0,
+          "applied_percent": 0,
+          "applied_discount": "NONE",
+          "discount_grosz": 0,
+          "net_grosz": 6500,
+          "points_used_units": 1700,
+          "payable_grosz": 4800
+        },
+        "created_at": "2026-11-27T10:00:00Z",
+        "paid_at": "2026-11-27T10:00:00Z"
+      }
+    },
+    {
+      "operationId": "wallet",
+      "path": {},
+      "status": 200,
+      "response": {
+        "available_units": 0,
+        "reserved_units": 0,
+        "expiring_30d_units": 0,
+        "available_value_grosz": 0
+      }
+    },
+    {
+      "operationId": "quoteChange",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000011",
+        "day_id": "00000000-0000-4000-8000-000000000021"
+      },
+      "status": 201,
+      "request": {
+        "kind": "CANCEL_DAY",
+        "version": 2
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "day": {
+          "day_id": "00000000-0000-4000-8000-000000000021",
+          "version": 2
+        },
+        "kind": "CANCEL_DAY",
+        "expires_at": "2026-11-27T10:15:00Z",
+        "old_value_grosz": 5525,
+        "new_value_grosz": 0,
+        "refund_units": 5525,
+        "surcharge_grosz": 0,
+        "reserved_if_confirmed_units": 0,
+        "payable_grosz": 0,
+        "proposed_day": {
+          "day": {
+            "id": "00000000-0000-4000-8000-000000000021",
+            "order_id": "00000000-0000-4000-8000-000000000011",
+            "date": "2026-12-01",
+            "diet_id": "00000000-0000-4000-8000-000000000031",
+            "diet_name": "Dzika Klasyka",
+            "kcal": 2000,
+            "status": "CANCELLED",
+            "version": 3,
+            "paid_value_grosz": 0,
+            "can_modify": false,
+            "can_cancel": false
+          },
+          "address": {
+            "label": "Demo",
+            "city": "Warszawa",
+            "postal_code": "00-001",
+            "building": "1"
+          },
+          "actual": {
+            "kcal": 0,
+            "protein_g": 0,
+            "fat_g": 0,
+            "carbs_g": 0
+          },
+          "meals": [
+            {
+              "id": "00000000-0000-4000-8000-000000000210",
+              "included": false,
+              "value_grosz": 1381,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000225",
+                "category": "BREAKFAST",
+                "name": "Owsianka z jagodami",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/0",
+                "weight_g": 340,
+                "nutrition": {
+                  "kcal": 500,
+                  "protein_g": 17,
+                  "fat_g": 16,
+                  "carbs_g": 72
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000235",
+                    "name": "Mieszanka recepturowa • Owies",
+                    "grams": 340,
+                    "allergens": [
+                      "Owies"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Owies"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000211",
+              "included": false,
+              "value_grosz": 553,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000226",
+                "category": "SECOND_BREAKFAST",
+                "name": "Kanapka z pastą jajeczną",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/1",
+                "weight_g": 130,
+                "nutrition": {
+                  "kcal": 200,
+                  "protein_g": 10,
+                  "fat_g": 8,
+                  "carbs_g": 22
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000236",
+                    "name": "Mieszanka recepturowa • Jaja",
+                    "grams": 130,
+                    "allergens": [
+                      "Jaja"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Jaja"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000212",
+              "included": false,
+              "value_grosz": 1934,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000227",
+                "category": "LUNCH",
+                "name": "Pieczony indyk z kaszą",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/2",
+                "weight_g": 510,
+                "nutrition": {
+                  "kcal": 700,
+                  "protein_g": 45,
+                  "fat_g": 20,
+                  "carbs_g": 85
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000237",
+                    "name": "Mieszanka recepturowa • Indyk",
+                    "grams": 510,
+                    "allergens": []
+                  }
+                ],
+                "allergens": []
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000213",
+              "included": false,
+              "value_grosz": 552,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000228",
+                "category": "SNACK",
+                "name": "Jogurt z malinami",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/3",
+                "weight_g": 235,
+                "nutrition": {
+                  "kcal": 200,
+                  "protein_g": 10,
+                  "fat_g": 4,
+                  "carbs_g": 31
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000238",
+                    "name": "Mieszanka recepturowa • Mleko",
+                    "grams": 235,
+                    "allergens": [
+                      "Mleko"
+                    ]
+                  }
+                ],
+                "allergens": [
+                  "Mleko"
+                ]
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000214",
+              "included": false,
+              "value_grosz": 1105,
+              "meal": {
+                "meal_id": "00000000-0000-4000-8000-000000000229",
+                "category": "DINNER",
+                "name": "Sałatka z kurczakiem",
+                "description": "Przykładowa porcja dla modelu danych.",
+                "image_url": "https://assets.example.invalid/meal/4",
+                "weight_g": 370,
+                "nutrition": {
+                  "kcal": 400,
+                  "protein_g": 30,
+                  "fat_g": 16,
+                  "carbs_g": 34
+                },
+                "ingredients": [
+                  {
+                    "ingredient_id": "00000000-0000-4000-8000-000000000239",
+                    "name": "Mieszanka recepturowa • Kurczak",
+                    "grams": 370,
+                    "allergens": []
+                  }
+                ],
+                "allergens": []
+              }
+            }
+          ],
+          "change_history": []
+        }
+      }
+    },
+    {
+      "operationId": "cancelDay",
+      "path": {
+        "order_id": "00000000-0000-4000-8000-000000000011",
+        "day_id": "00000000-0000-4000-8000-000000000021"
+      },
+      "status": 200,
+      "request": {
+        "quote_id": "00000000-0000-4000-8000-000000000041"
+      },
+      "response": {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "day_id": "00000000-0000-4000-8000-000000000021",
+        "state": "APPLIED",
+        "refund_units": 5525,
+        "payable_grosz": 0
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000515"
+    },
+    {
+      "operationId": "wallet",
+      "path": {},
+      "status": 200,
+      "response": {
+        "available_units": 5525,
+        "reserved_units": 0,
+        "expiring_30d_units": 0,
+        "next_expiry": "2027-11-27",
+        "available_value_grosz": 5525
+      }
+    }
+  ]
+}

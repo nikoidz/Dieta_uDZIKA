@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Potwierdź zmianę adresu · Dieta Udzika</title>
+<style>
+body { margin:0; background:#f7f4ec; color:#203d2f; font:1rem/1.6 system-ui,sans-serif }
+main { max-width:32rem; margin:9vh auto; padding:1.5rem }
+h1 { font:2.4rem/1.1 Georgia,serif }
+label,input { display:block }
+input { width:100%; box-sizing:border-box; margin:.4rem 0 1rem; padding:.7rem; font:1rem monospace }
+button { padding:.75rem 1.25rem; border:0; border-radius:.6rem; background:#294b36; color:white; font:inherit }
+</style>
+<main>
+  <p>Dieta Udzika</p>
+  <h1>Potwierdź nowy adres e-mail</h1>
+  <section id="instructions" hidden>
+    <p>W aplikacji zaloguj się dotychczasowym adresem. Otwórz <strong>Profil → Zmień adres e-mail → Mam kod z wiadomości</strong>. Wklej kod i zatwierdź zmianę.</p>
+    <label for="code">Jednorazowy kod potwierdzenia</label>
+    <input id="code" readonly autocomplete="off" spellcheck="false">
+    <button id="copy" type="button">Skopiuj kod</button>
+  </section>
+  <p id="status" role="status"></p>
+  <noscript>Włącz JavaScript i otwórz link z wiadomości ponownie.</noscript>
+</main>
+<script src="/zmiana-email.js"></script>
+</html>

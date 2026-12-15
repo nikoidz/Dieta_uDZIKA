@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:name=".DietaApplication" android:label="Dieta Udzika" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:theme="@style/DietaLaunch" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/platnosc/wroc"/>
+                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/przedluz-diete"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".AccountLinkActivity" android:exported="true"
+            android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/reset-hasla"/>
+                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/potwierdz-email"/>
+                <data android:scheme="https" android:host="${passwordLinkHost}" android:path="/zmiana-email"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

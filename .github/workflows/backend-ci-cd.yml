@@ -1,0 +1,163 @@
+name: Backend CI/CD
+
+on:
+  pull_request:
+    paths: &backend_paths
+      - 'backend/**'
+      - 'docs/api/openapi.json'
+      - 'compose.yaml'
+      - 'render.yaml'
+      - '.dockerignore'
+      - '.env.example'
+      - '.github/workflows/backend-ci-cd.yml'
+  push:
+    branches: ['**']
+    paths: *backend_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Backend CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mailpit:
+        image: axllent/mailpit:v1.27.4
+        ports:
+          - '127.0.0.1:11025:1025'
+          - '127.0.0.1:18025:8025'
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: dieta_udzika
+          POSTGRES_USER: dieta
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - '127.0.0.1:55432:5432'
+        options: >-
+          --health-cmd "pg_isready -U dieta -d dieta_udzika"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    env:
+      SMTP_MODE: mailpit
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '11025'
+      DIETA_TEST_MAILPIT_HTTP_PORT: '18025'
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '55432'
+      POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-runtime.lock
+      - name: Zainstaluj zależności
+        run: |
+          python -m pip install -c backend/requirements-runtime.lock -r backend/requirements.txt ruff==0.17.6 'coverage>=7.10,<8'
+          python -m pip check
+      - name: Ruff i kompilacja modułów
+        run: |
+          ruff check backend
+          ruff format --check backend
+          python -m compileall -q backend
+      - name: Testy jednostkowe
+        run: coverage run --source=backend --omit='backend/tests/*' -m pytest backend/tests -m 'not integration' --junitxml=reports/unit.xml
+      - name: Testy integracyjne z PostgreSQL
+        run: coverage run --append --source=backend --omit='backend/tests/*' -m pytest backend/tests -m integration --junitxml=reports/integration.xml
+      - name: Raport pokrycia backendu
+        if: ${{ !cancelled() && hashFiles('.coverage') != '' }}
+        run: |
+          coverage xml -o reports/coverage.xml
+          coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Zachowaj raporty
+        if: ${{ !cancelled() && hashFiles('reports/*.xml') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-reports-${{ github.run_attempt }}
+          path: reports/*.xml
+          if-no-files-found: error
+      - name: Sprawdź migracje na czystym schemacie
+        run: |
+          alembic -c backend/alembic.ini upgrade head
+          alembic -c backend/alembic.ini current --check-heads
+          alembic -c backend/alembic.ini downgrade base
+          alembic -c backend/alembic.ini upgrade head
+          alembic -c backend/alembic.ini current --check-heads
+      - name: Zbuduj obraz backendu
+        run: docker build --file backend/Dockerfile --tag "dieta-udzika-backend:$GITHUB_SHA" .
+
+  deploy:
+    name: Wdrożenie demo
+    needs: ci
+    if: >-
+      github.event_name != 'pull_request' && github.ref_protected &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: render-backend-demo
+      cancel-in-progress: false
+    environment: demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sprawdź aktualność wersji po CI
+        id: version
+        run: |
+          if git merge-base --is-ancestor "$GITHUB_SHA" HEAD &&
+             git diff --quiet "$GITHUB_SHA" HEAD -- backend docs/api/openapi.json compose.yaml render.yaml .dockerignore .env.example .github/workflows/backend-ci-cd.yml; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pominięto wdrożenie starszego commita $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Przygotuj Render CLI i sprawdź konfigurację
+        if: steps.version.outputs.current == 'true'
+        env:
+          API_ID: ${{ vars.RENDER_API_SERVICE_ID }}
+          WORKER_ID: ${{ vars.RENDER_WORKER_SERVICE_ID }}
+          ORIGIN: ${{ vars.DEMO_API_ORIGIN }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          : "${RENDER_API_KEY:?Brak sekretu RENDER_API_KEY}"
+          [[ "$API_ID" =~ ^srv-[a-zA-Z0-9]+$ && "$WORKER_ID" =~ ^srv-[a-zA-Z0-9]+$ && "$API_ID" != "$WORKER_ID" ]]
+          [[ "$ORIGIN" =~ ^https://[a-zA-Z0-9.-]+$ ]]
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o render.zip \
+            https://github.com/render-oss/cli/releases/download/v2.41.1/cli_2.41.1_linux_amd64.zip
+          echo '09b2cc310498335dac4456ed1ea4db74e04e19f128cf8dc6899d07a731685b66  render.zip' | sha256sum --check
+          unzip -q render.zip cli_v2.41.1
+          install -m 755 cli_v2.41.1 "$RUNNER_TEMP/render"
+      - name: Wdróż API i worker z tego samego commita
+        if: steps.version.outputs.current == 'true'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          API_ID: ${{ vars.RENDER_API_SERVICE_ID }}
+          WORKER_ID: ${{ vars.RENDER_WORKER_SERVICE_ID }}
+        run: |
+          "$RUNNER_TEMP/render" deploys create "$API_ID" --commit "$GITHUB_SHA" --wait --confirm --output json
+          echo "Render zakończył wdrożenie API dla $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          "$RUNNER_TEMP/render" deploys create "$WORKER_ID" --commit "$GITHUB_SHA" --wait --confirm --output json
+          echo "Render zakończył wdrożenie workera dla $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+      - name: Sprawdź gotowość API po wdrożeniu
+        if: steps.version.outputs.current == 'true'
+        env:
+          ORIGIN: ${{ vars.DEMO_API_ORIGIN }}
+        run: |
+          set -o pipefail
+          curl --proto '=https' --fail --silent --show-error --max-time 10 --retry 6 --retry-all-errors \
+            "$ORIGIN/health/ready" | jq -e '.status == "ready"'
+          echo "API potwierdziło gotowość przez HTTPS." >> "$GITHUB_STEP_SUMMARY"
+      - name: Zapisz niepowodzenie wdrożenia
+        if: failure()
+        run: echo "Wdrożenie $GITHUB_SHA nie zostało potwierdzone. Przed ponowieniem sprawdź wersje obu usług w Render." >> "$GITHUB_STEP_SUMMARY"

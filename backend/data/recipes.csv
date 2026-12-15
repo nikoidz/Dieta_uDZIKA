@@ -1,0 +1,41 @@
+diet,slot,name,base,additions
+classic,BREAKFAST,Owsianka na jogurcie,oats:45 yogurt:130,sweet
+classic,SECOND_BREAKFAST,Kanapka z pastą jajeczną,bread:55 egg:65 yogurt:15,fresh
+classic,LUNCH,Pieczony indyk z kaszą gryczaną,turkey:130 buckwheat:65 oil:8,warm
+classic,SNACK,Placuszki jabłkowe,apple:90 flour:30 egg:45,sweet
+classic,DINNER,Sałatka z kurczakiem i grzanką,chicken:90 bread:40 oil:6,fresh
+strong,BREAKFAST,Omlet twarogowy,egg:120 curd:85,sweet
+strong,SECOND_BREAKFAST,Skyr z kremem twarogowym,skyr:170 curd:50,sweet
+strong,LUNCH,Medaliony z indyka na ryżu,turkey:180 rice:55,warm
+strong,SNACK,Pieczony serniczek jaglany,curd:140 egg:50 millet:12,sweet
+strong,DINNER,Sałatka z tuńczykiem i jajkiem,tuna:120 egg:60 oil:5,fresh
+veggie,BREAKFAST,Jajecznica z pieczarkami,egg:110 mushroom:70 bread:35,warm
+veggie,SECOND_BREAKFAST,Pasta fasolowa na grzance,beans:80 bread:50 oil:5,fresh
+veggie,LUNCH,Risotto z borowikami,rice:65 porcini:80 feta:30,warm
+veggie,SNACK,Krem jaglany z jogurtem,millet:35 yogurt:100,sweet
+veggie,DINNER,Sałatka z fetą i soczewicą,feta:45 lentils:90,fresh
+fish,BREAKFAST,Grzanka z łososiem i jajkiem,bread:45 salmon:55 egg:55,fresh
+fish,SECOND_BREAKFAST,Pasta z tuńczyka na ogórku,tuna:75 cucumber:100 yogurt:25,fresh
+fish,LUNCH,Dorsz z pieca z ryżem,cod:150 rice:60 oil:8,warm
+fish,SNACK,Jogurt z prażoną kaszą gryczaną,yogurt:120 buckwheat:20,sweet
+fish,DINNER,Krewetki z kompozycją warzyw,shrimp:125 oil:8 rice:30,warm
+vegan,BREAKFAST,Tofucznica z rzodkiewką,tofu:130 radish:35 oil:5,warm
+vegan,SECOND_BREAKFAST,Krem z ciecierzycy na chlebie,chickpeas:80 bread:50 sesame:6,fresh
+vegan,LUNCH,Gulasz z soczewicy i kaszy jaglanej,lentils:150 millet:50 oil:6,warm
+vegan,SNACK,Pudding kokosowy z chia,coconut:65 chia:18,sweet
+vegan,DINNER,Sałatka z tofu i fasoli,tofu:90 beans:80,fresh
+med,BREAKFAST,Jogurt grecki z prażonymi migdałami,yogurt:160 almond:18,sweet
+med,SECOND_BREAKFAST,Bruschetta z białą fasolą,bread:55 beans:65 basil:4,fresh
+med,LUNCH,Dorsz z oliwkami i makaronem,cod:130 olive:25 pasta:55,warm
+med,SNACK,Cytrynowy krem twarogowy,curd:75 yogurt:50 lemon:4,sweet
+med,DINNER,Sałatka z fetą i oliwkami,feta:60 olive:25 oil:5,fresh
+keto,BREAKFAST,Jaja zapiekane ze śmietanką,egg:120 cream:40 oil:8,low
+keto,SECOND_BREAKFAST,Łódeczki z awokado i łososia,avocado:70 salmon:60 oil:5,low
+keto,LUNCH,Wołowina w sosie śmietanowym,beef:140 cream:40 oil:12,low
+keto,SNACK,Mus kokosowo-kakaowy,coconut:90 cocoa:5 cream:20,nuts
+keto,DINNER,Sałatka jajeczna z oliwkami,egg:90 olive:40 oil:12,low
+forest,BREAKFAST,Omlet z borowikami,egg:110 porcini:60 oil:6,warm
+forest,SECOND_BREAKFAST,Twaróg z jagodami i chia,curd:70 berries:45 chia:9,sweet
+forest,LUNCH,Gulasz z dzika z kaszą,boar:150 buckwheat:65 onion:30,warm
+forest,SNACK,Naleśnik z leśnym nadzieniem,flour:36 egg:40 berries:50,sweet
+forest,DINNER,Sałatka z pieczonym jeleniem,deer:100 oil:8 bread:35,fresh

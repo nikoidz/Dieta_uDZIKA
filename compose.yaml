@@ -1,0 +1,88 @@
+name: dieta-udzika
+x-local-db: &local-db
+  DATABASE_URL: ""
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw hasło w pliku .env}
+x-backend: &backend
+  image: dieta-udzika-backend:local
+  pull_policy: never
+  env_file: .env
+  environment: &local-environment
+    <<: *local-db
+    SMTP_MODE: mailpit
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+    SMTP_USERNAME: ""
+    SMTP_PASSWORD: ""
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - maildata:/data
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dieta_udzika
+      POSTGRES_USER: dieta
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw hasło w pliku .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dieta -d dieta_udzika"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  init:
+    image: dieta-udzika-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *local-db
+    command: ["python", "initialize.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=4).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+  worker:
+    <<: *backend
+    command: ["python", "worker.py"]
+    environment:
+      <<: *local-environment
+      WORKER_HEARTBEAT_FILE: /tmp/dieta-worker.heartbeat
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; from pathlib import Path; p=Path(os.environ['WORKER_HEARTBEAT_FILE']); raise SystemExit(not (p.exists() and time.time()-p.stat().st_mtime < 300))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+networks:
+  default:
+    driver: bridge
+volumes:
+  pgdata:
+  maildata:

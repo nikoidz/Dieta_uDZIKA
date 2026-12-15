@@ -1,0 +1,26 @@
+group,label,ingredients
+sweet,z gruszką i migdałami,pear:70 almond:8
+sweet,z prażonym jabłkiem i cynamonem,apple:75 cinnamon:1
+sweet,ze śliwką i orzechem włoskim,plum:70 walnut:8
+sweet,z malinami i kakao,raspberry:55 cocoa:4
+sweet,z jagodami i pestkami dyni,berries:55 pumpkin:8
+fresh,z pomidorem i bazylią,tomato:75 basil:3
+fresh,z ogórkiem i koperkiem,cucumber:70 dill:4
+fresh,z tartym burakiem i pestkami,beet:50 pumpkin:8
+fresh,z papryką i sezamem,pepper:55 sesame:6
+fresh,ze szpinakiem i rzodkiewką,spinach:35 radish:40
+warm,z pieczoną papryką i pomidorem,pepper:65 tomato:70
+warm,z duszonym szpinakiem i cukinią,spinach:50 zucchini:80
+warm,z kalafiorem i prażonymi migdałami,cauliflower:100 almond:10
+warm,z brokułem i sezamem,broccoli:90 sesame:8
+warm,z marchewką i borowikami,carrot:75 porcini:35
+low,ze szpinakiem i pestkami dyni,spinach:45 pumpkin:10
+low,z cukinią i koperkiem,zucchini:60 dill:4
+low,z pieczarkami i sezamem,mushroom:60 sesame:8
+low,z kalafiorem i oliwkami,cauliflower:65 olive:15
+low,z papryką i bazylią,pepper:45 basil:4
+nuts,z migdałami i cynamonem,almond:14 cinnamon:1
+nuts,z malinami i nasionami chia,raspberry:20 chia:8
+nuts,z orzechem włoskim i cytryną,walnut:14 lemon:4
+nuts,z sezamem i migdałami,sesame:8 almond:8
+nuts,z pestkami dyni i orzechami,pumpkin:8 walnut:8

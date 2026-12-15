@@ -1,0 +1,705 @@
+Project dieta_udzika {
+  database_type: 'PostgreSQL'
+  Note: 'Model logiczny. Reguły między tabelami i ograniczenia częściowe są opisane w docs/database/model.md.'
+}
+
+Table pricing_policy {
+  version integer [pk]
+  effective_from date [not null, unique]
+  rules jsonb [not null]
+  Note: 'Wersje reguł cenowych wybierane według daty obowiązywania.'
+}
+
+Table users {
+  id uuid [pk]
+  first_name text [not null]
+  last_name text [not null]
+  birth_date date [not null]
+  email text [not null]
+  password_hash text [not null]
+  role text [not null]
+  account_status text [not null]
+  email_verified boolean [not null]
+  demo_terms_accepted_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  last_login_at timestamptz
+  password_changed_at timestamptz
+  email_changed_at timestamptz
+  deleted_at timestamptz
+
+  indexes {
+    email
+  }
+  checks {
+    `role IN ('CUSTOMER','ADMIN')`
+    `account_status IN ('UNVERIFIED','ACTIVE','DELETED')`
+  }
+  Note: 'Profil i stan konta. Unikalny znormalizowany e-mail aktywnego użytkownika.'
+}
+
+Table auth_rate_limits {
+  bucket text [pk]
+  expires_at timestamptz [not null]
+  hits integer [not null]
+  indexes {
+    expires_at
+  }
+  checks {
+    `hits > 0`
+  }
+}
+
+Table refresh_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  family_id uuid [not null]
+  token_hash text [not null, unique]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null]
+
+  indexes {
+    family_id
+    (user_id, expires_at)
+  }
+  Note: 'Rotowane sesje. Unieważnienie rodziny kończy sesję na urządzeniu.'
+}
+
+Table email_verification_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  token_hash text [not null, unique]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+
+  indexes {
+    (user_id, expires_at)
+  }
+  Note: 'Jednorazowy token. Użycie wymaga braku used_at i aktualnego terminu ważności.'
+}
+
+Table password_reset_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  token_hash text [not null, unique]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+
+  indexes {
+    (user_id, expires_at)
+  }
+  Note: 'Jednorazowy token. Użycie wymaga braku used_at i aktualnego terminu ważności.'
+}
+
+Table email_change_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  token_hash text [not null, unique]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  new_email text [not null]
+  previous_email text
+
+  indexes {
+    (user_id, expires_at)
+  }
+  Note: 'Jednorazowy token. Użycie wymaga braku used_at i aktualnego terminu ważności.'
+}
+
+Table delivery_regions {
+  id uuid [pk]
+  name text [not null, unique]
+  latitude numeric(9,6) [not null]
+  longitude numeric(9,6) [not null]
+  radius_km numeric(14,3) [not null]
+  checks {
+    `latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`
+    `radius_km = 50`
+  }
+  Note: 'Punkty referencyjne osiemnastu miast z promieniem 50 km.'
+}
+
+Table geocoding_cache {
+  id uuid [pk]
+  query_hash text [not null]
+  provider text [not null]
+  latitude float8 [not null]
+  longitude float8 [not null]
+  expires_at timestamptz [not null]
+
+  indexes {
+    (provider, query_hash) [unique]
+    expires_at
+  }
+  Note: 'Klucz powstaje z ujednoliconego adresu i dostawcy. Wartość nie zawiera danych klienta.'
+}
+
+Table addresses {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  label text [not null]
+  city text [not null]
+  postal_code text [not null]
+  street text
+  building text [not null]
+  apartment text
+  instructions text
+  is_default boolean [not null]
+  region_id uuid [not null, ref: > delivery_regions.id]
+  distance_km numeric(14,3) [not null]
+  latitude numeric(9,6) [not null]
+  longitude numeric(9,6) [not null]
+  verified_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  archived_at timestamptz
+
+  indexes {
+    user_id
+  }
+  checks {
+    `distance_km BETWEEN 0 AND 50`
+  }
+  Note: 'Książka adresowa klienta. Jednocześnie co najwyżej jeden adres domyślny.'
+}
+
+Table diets {
+  id uuid [pk]
+  slug text [not null, unique]
+  name text [not null]
+  short_description text [not null]
+  full_description text [not null]
+  base_price_grosz bigint [not null]
+  image_reference text [not null]
+  dietary_rules jsonb [not null]
+  is_active boolean [not null]
+  Note: 'Katalog ośmiu diet. Reguły dietetyczne zawierają limity makro i zakazane klasy składników.'
+}
+
+Table diet_variants {
+  id uuid [pk]
+  diet_id uuid [not null, ref: > diets.id]
+  kcal integer [not null]
+
+  indexes {
+    (diet_id, kcal) [unique]
+  }
+  checks {
+    `kcal IN (1000,1250,1500,1750,2000,2250,2500)`
+  }
+  Note: 'Siedem dopuszczalnych kaloryczności w diecie.'
+}
+
+Table ingredients {
+  id uuid [pk]
+  name text [not null, unique]
+  classifications jsonb [not null]
+  kcal_100g numeric(14,3) [not null]
+  protein_100g numeric(14,3) [not null]
+  fat_100g numeric(14,3) [not null]
+  carbs_100g numeric(14,3) [not null]
+  fibre_100g numeric(14,3) [not null]
+  Note: 'Wartości na 100 g. Jednostka referencyjna g. Klasyfikacja obejmuje pochodzenie i ograniczenia diet.'
+}
+
+Table allergens {
+  id uuid [pk]
+  code text [not null, unique]
+  name text [not null]
+  Note: 'Słownik alergenów.'
+}
+
+Table ingredient_allergens {
+  id uuid [pk]
+  ingredient_id uuid [not null, ref: > ingredients.id]
+  allergen_id uuid [not null, ref: > allergens.id]
+
+  indexes {
+    (ingredient_id, allergen_id) [unique]
+  }
+  Note: 'Alergen składnika.'
+}
+
+Table meals {
+  id uuid [pk]
+  name text [not null]
+  category text [not null]
+  description text [not null]
+  image_reference text [not null]
+  is_active boolean [not null]
+  Note: 'Receptura bazowa. Sumy żywieniowe wynikają ze składników.'
+}
+
+Table meal_ingredients {
+  id uuid [pk]
+  meal_id uuid [not null, ref: > meals.id]
+  ingredient_id uuid [not null, ref: > ingredients.id]
+  grams numeric(14,3) [not null]
+  scalable boolean [not null]
+  min_grams numeric(14,3)
+  max_grams numeric(14,3)
+
+  indexes {
+    (meal_id, ingredient_id) [unique]
+  }
+  checks {
+    `grams > 0`
+    `max_grams IS NULL OR max_grams >= COALESCE(min_grams,0)`
+  }
+  Note: 'Bazowa gramatura składnika i ograniczenia skalowania.'
+}
+
+Table meal_diets {
+  id uuid [pk]
+  meal_id uuid [not null, ref: > meals.id]
+  diet_id uuid [not null, ref: > diets.id]
+
+  indexes {
+    (meal_id, diet_id) [unique]
+  }
+  Note: 'Zgodność receptury z regułami diety, ponownie sprawdzana po zmianie składników.'
+}
+
+Table menu_cycles {
+  id uuid [pk]
+  version integer [not null, unique]
+  reference_date date [not null]
+  seed bigint [not null]
+  effective_from date [not null]
+  effective_until date
+  Note: 'Wersjonowany cykl ze wspólną datą odniesienia i deterministycznym ziarnem.'
+}
+
+Table daily_menus {
+  id uuid [pk]
+  cycle_id uuid [not null, ref: > menu_cycles.id]
+  diet_id uuid [not null, ref: > diets.id]
+  cycle_day integer [not null]
+
+  indexes {
+    (cycle_id, diet_id, cycle_day) [unique]
+  }
+  checks {
+    `cycle_day BETWEEN 1 AND 28`
+  }
+  Note: 'Jeden bazowy dzień dla diety i wersji. Kaloryczność skaluje porcje.'
+}
+
+Table daily_menu_meals {
+  id uuid [pk]
+  daily_menu_id uuid [not null, ref: > daily_menus.id]
+  meal_id uuid [not null, ref: > meals.id]
+  slot text [not null]
+
+  indexes {
+    (daily_menu_id, slot) [unique]
+  }
+  checks {
+    `slot IN ('BREAKFAST','SECOND_BREAKFAST','LUNCH','SNACK','DINNER')`
+  }
+  Note: 'Po jednym posiłku w każdej z pięciu kategorii dnia.'
+}
+
+Table order_quotes {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  variant_id uuid [not null, ref: > diet_variants.id]
+  address_id uuid [not null, ref: > addresses.id]
+  promotion_id uuid [ref: > discount_tokens.id]
+  choices jsonb [not null]
+  price_snapshot jsonb [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id, expires_at)
+  }
+  Note: 'Wycena zakupu z niezmiennym wyborem, wyliczeniami i terminem przydatności.'
+}
+
+Table orders {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  quote_id uuid [not null, unique, ref: > order_quotes.id]
+  order_number text [not null, unique]
+  initial_variant_id uuid [not null, ref: > diet_variants.id]
+  initial_days_count integer [not null]
+  base_grosz bigint [not null]
+  discount_percent integer [not null]
+  discount_grosz bigint [not null]
+  points_used_units bigint [not null]
+  payment_grosz bigint [not null]
+  renewal_token_id uuid [ref: > discount_tokens.id]
+  status text [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  paid_at timestamptz
+  completed_at timestamptz
+
+  indexes {
+    (user_id, created_at)
+    (status, expires_at)
+  }
+  checks {
+    `initial_days_count > 0`
+    `base_grosz >= 0 AND discount_grosz >= 0 AND points_used_units >= 0 AND payment_grosz >= 0`
+    `base_grosz = discount_grosz + points_used_units + payment_grosz`
+    `discount_percent IN (0,5,10,15)`
+    `status IN ('PENDING_PAYMENT','PAID','ACTIVE','COMPLETED','CANCELLED','EXPIRED')`
+  }
+  Note: 'Zamówienie i jego pierwotne rozliczenie. quote_id jest jednorazowe.'
+}
+
+Table order_days {
+  id uuid [pk]
+  order_id uuid [not null, ref: > orders.id]
+  delivery_date date [not null]
+  variant_id uuid [not null, ref: > diet_variants.id]
+  daily_menu_id uuid [not null, ref: > daily_menus.id]
+  version integer [not null]
+  status text [not null]
+  original_value_grosz bigint [not null]
+  settled_value_grosz bigint [not null]
+  nutrition_snapshot jsonb [not null]
+  address_snapshot jsonb [not null]
+  diet_name_snapshot text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (order_id, delivery_date) [unique]
+    (delivery_date, status)
+  }
+  checks {
+    `version > 0`
+    `original_value_grosz >= 0 AND settled_value_grosz >= 0`
+    `status IN ('SCHEDULED','COMPLETED','CANCELLED')`
+  }
+  Note: 'Tożsamość dostawy pozostaje stała przy zmianie daty. Wersja rośnie przy każdej zmianie.'
+}
+
+Table order_day_meals {
+  id uuid [pk]
+  day_id uuid [not null, ref: > order_days.id]
+  meal_id uuid [not null, ref: > meals.id]
+  slot text [not null]
+  included boolean [not null]
+  allocated_grosz bigint [not null]
+  name text [not null]
+  weight_g numeric(14,3) [not null]
+  nutrition_snapshot jsonb [not null]
+  ingredients_snapshot jsonb [not null]
+  allergens_snapshot jsonb [not null]
+  image_reference text [not null]
+
+  indexes {
+    (day_id, slot) [unique]
+  }
+  checks {
+    `weight_g > 0 AND allocated_grosz >= 0`
+  }
+  Note: 'Porcja przypisana do stabilnego miejsca w dostawie. Zachowuje wartość usuniętej porcji do wyceny przywrócenia.'
+}
+
+Table order_modifications {
+  id uuid [pk]
+  order_id uuid [not null, ref: > orders.id]
+  actor_id uuid [not null, ref: > users.id]
+  kind text [not null]
+  status text [not null]
+  requested_points_units bigint [not null]
+  refund_units bigint [not null]
+  surcharge_grosz bigint [not null]
+  payable_grosz bigint [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  applied_at timestamptz
+
+  indexes {
+    (order_id, created_at)
+    (status, expires_at)
+  }
+  checks {
+    `refund_units >= 0 AND surcharge_grosz >= 0 AND requested_points_units >= 0 AND payable_grosz >= 0`
+    `kind = 'MODIFY_DAYS' OR refund_units = 0 OR surcharge_grosz = 0`
+    `status IN ('QUOTED','PENDING_PAYMENT','APPLIED','FAILED','CANCELLED','EXPIRED')`
+  }
+  Note: 'Wycena zmiany, propozycja i stan realizacji. Jedna modyfikacja może objąć grupę dni.'
+}
+
+Table modification_days {
+  id uuid [pk]
+  modification_id uuid [not null, ref: > order_modifications.id]
+  day_id uuid [not null, ref: > order_days.id]
+  expected_version integer [not null]
+  proposed_snapshot jsonb [not null]
+  previous_snapshot jsonb [not null]
+
+  indexes {
+    (modification_id, day_id) [unique]
+    day_id
+  }
+  Note: 'Dni i wersje objęte propozycją. Przechowuje podgląd skutków i stan przed zmianą.'
+}
+
+Table order_change_history {
+  id uuid [pk]
+  modification_id uuid [not null, ref: > order_modifications.id]
+  day_id uuid [not null, ref: > order_days.id]
+  actor_id uuid [not null, ref: > users.id]
+  before_snapshot jsonb [not null]
+  after_snapshot jsonb [not null]
+  refund_units bigint [not null]
+  surcharge_grosz bigint [not null]
+  occurred_at timestamptz [not null]
+
+  indexes {
+    (modification_id, day_id) [unique]
+    (day_id, occurred_at)
+  }
+  Note: 'Niezmienny zapis wykonania zmiany, także porcji, adresu i źródeł finansowania.'
+}
+
+Table payments {
+  redirect_url text
+  id uuid [pk]
+  order_id uuid [ref: > orders.id]
+  modification_id uuid [ref: > order_modifications.id]
+  provider text [not null]
+  provider_transaction_id bigint
+  session_id text [not null, unique]
+  amount_grosz bigint [not null]
+  currency text [not null]
+  status text [not null]
+  created_at timestamptz [not null]
+  verified_at timestamptz
+
+  indexes {
+    (provider, provider_transaction_id) [unique]
+    order_id
+    modification_id
+    (status, created_at)
+  }
+  checks {
+    `num_nonnulls(order_id, modification_id) = 1`
+    `currency = 'PLN' AND amount_grosz > 0`
+    `status IN ('PENDING','VERIFIED','FAILED','CANCELLED','EXPIRED','REVIEW')`
+  }
+  Note: 'Jedna próba rozlicza zamówienie albo modyfikację. Rozstrzygnięcie finansowe jest jednokrotne.'
+}
+
+Table payment_events {
+  id uuid [pk]
+  payment_id uuid [not null, ref: > payments.id]
+  event_key text [not null, unique]
+  kind text [not null]
+  received_at timestamptz [not null]
+  processed_at timestamptz
+  result text
+
+  indexes {
+    (payment_id, received_at)
+  }
+  Note: 'Zdarzenia bramki i weryfikacji. Klucz deduplikacji obejmuje rodzaj i identyfikator zdarzenia.'
+}
+
+Table loyalty_wallets {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  created_at timestamptz [not null]
+  Note: 'Jeden portfel na konto, wiersz służy do synchronizacji księgowań.'
+}
+
+Table loyalty_point_lots {
+  id uuid [pk]
+  wallet_id uuid [not null, ref: > loyalty_wallets.id]
+  initial_units bigint [not null]
+  issued_at timestamptz [not null]
+  expires_on date [not null]
+
+  indexes {
+    (wallet_id, expires_on, issued_at)
+  }
+  checks {
+    `initial_units > 0`
+  }
+  Note: 'Partia z oryginalną datą ważności. Saldo wynika z wpisów księgi.'
+}
+
+Table loyalty_transactions {
+  id uuid [pk]
+  lot_id uuid [not null, ref: > loyalty_point_lots.id]
+  order_id uuid [ref: > orders.id]
+  modification_id uuid [ref: > order_modifications.id]
+  day_id uuid [ref: > order_days.id]
+  kind text [not null]
+  delta_units bigint [not null]
+  event_key text [not null, unique]
+  occurred_at timestamptz [not null]
+
+  indexes {
+    (lot_id, occurred_at)
+  }
+  checks {
+    `(kind IN ('SPEND','EXPIRE') AND delta_units < 0) OR (kind IN ('GRANT','RESTORE') AND delta_units > 0)`
+  }
+  Note: 'Niezmienny zapis jednej partii: GRANT, SPEND, RESTORE albo EXPIRE. Kwota ze znakiem.'
+}
+
+Table loyalty_reservations {
+  id uuid [pk]
+  wallet_id uuid [not null, ref: > loyalty_wallets.id]
+  order_id uuid [ref: > orders.id]
+  modification_id uuid [ref: > order_modifications.id]
+  status text [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+
+  indexes {
+    (wallet_id, status)
+    (status, expires_at)
+  }
+  checks {
+    `num_nonnulls(order_id, modification_id) = 1`
+    `status IN ('HELD','CONSUMED','RELEASED','EXPIRED')`
+  }
+  Note: 'Rezerwacja do jednego zakupu lub dopłaty, potwierdzana albo zwalniana.'
+}
+
+Table loyalty_point_allocations {
+  id uuid [pk]
+  reservation_id uuid [not null, ref: > loyalty_reservations.id]
+  lot_id uuid [not null, ref: > loyalty_point_lots.id]
+  units bigint [not null]
+  spend_tx_id uuid [ref: > loyalty_transactions.id]
+
+  indexes {
+    (reservation_id, lot_id) [unique]
+    lot_id
+  }
+  checks {
+    `units > 0`
+  }
+  Note: 'Podział rezerwacji na partie FEFO, powiązany po rozliczeniu z wpisem SPEND.'
+}
+
+Table meal_funding {
+  id uuid [pk]
+  day_meal_id uuid [not null, ref: > order_day_meals.id]
+  payment_id uuid [ref: > payments.id]
+  allocation_id uuid [ref: > loyalty_point_allocations.id]
+  funded_units bigint [not null]
+  returned_units bigint [not null]
+
+  indexes {
+    day_meal_id
+  }
+  checks {
+    `num_nonnulls(payment_id, allocation_id) = 1`
+    `funded_units > 0 AND returned_units BETWEEN 0 AND funded_units`
+  }
+  Note: 'Pochodzenie środków dla porcji. Wkład pieniężny wskazuje płatność, punktowy alokację partii.'
+}
+
+Table discount_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  source_order_id uuid [not null, ref: > orders.id]
+  token_hash text [not null, unique]
+  percent integer [not null]
+  expires_at timestamptz [not null]
+  issued_at timestamptz [not null]
+  reserved_order_id uuid [ref: > orders.id]
+  used_order_id uuid [ref: > orders.id]
+
+  indexes {
+    (user_id, expires_at)
+    source_order_id [unique]
+  }
+  checks {
+    `percent = 10`
+  }
+  Note: 'Oferta przedłużenia przypisana do klienta i zamówienia źródłowego. Zużycie po rozliczeniu zakupu.'
+}
+
+Table notification_outbox {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  event_key text [not null, unique]
+  template text [not null]
+  encrypted_payload text [not null]
+  status text [not null]
+  attempts integer [not null]
+  next_attempt_at timestamptz [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (status, next_attempt_at)
+  }
+  Note: 'Zlecenie wiadomości zapisane w transakcji domenowej. Dane do dostarczenia chronione do czasu wysyłki.'
+}
+
+Table email_notifications {
+  id uuid [pk]
+  outbox_id uuid [not null, ref: > notification_outbox.id]
+  attempt integer [not null]
+  status text [not null]
+  provider_message_id text
+  error_code text
+  attempted_at timestamptz [not null]
+
+  indexes {
+    (outbox_id, attempt) [unique]
+  }
+  Note: 'Zapis wyników poszczególnych prób wysyłki.'
+}
+
+Table scheduled_job_runs {
+  id uuid [pk]
+  job_name text [not null]
+  period_key text [not null]
+  status text [not null]
+  started_at timestamptz [not null]
+  lease_until timestamptz [not null]
+  finished_at timestamptz
+
+  indexes {
+    (job_name, period_key) [unique]
+  }
+  Note: 'Historia i blokada okresu wykonania zadania z możliwością wznowienia.'
+}
+
+Table audit_logs {
+  id uuid [pk]
+  actor_id uuid [ref: > users.id]
+  action text [not null]
+  entity_type text [not null]
+  entity_id uuid [not null]
+  request_id uuid [not null]
+  occurred_at timestamptz [not null]
+
+  indexes {
+    (entity_type, entity_id)
+    (actor_id, occurred_at)
+  }
+  Note: 'Dziennik operacji administracyjnych i finansowych bez tokenów i danych uwierzytelniających.'
+}
+
+Table idempotency_keys {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  operation text [not null]
+  client_key uuid [not null]
+  request_hash text [not null]
+  http_status integer [not null]
+  response_snapshot jsonb [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id, operation, client_key) [unique]
+  }
+  Note: 'Odtworzenie wyniku ponowionego żądania oraz wykrycie zmiany jego treści.'
+}
