@@ -2,7 +2,7 @@
 
 Projekt akademicki cateringu dietetycznego. Klient wybiera dietę, kaloryczność, terminy i adres, a po zakupie może zmieniać pojedyncze dostawy lub całe grupy dni. Celem jest spójne rozliczenie tych decyzji w cenie zamówienia, portfelu punktów i planie produkcji kuchni. Administrator widzi klientów, zamówienia, płatności, dostawy, statystyki i raporty.
 
-**Stan projektu.** Wykonano lokalne testy backendu, klienta Android i zakupu na emulatorze. Ekran powitalny prowadzi do logowania, rejestracji lub opcjonalnego demo z lokalnymi szkicami i przykładowym portfelem. Po zalogowaniu dane konta, katalog, wyceny i decyzje o dostawach pochodzą z API. Do potwierdzenia pozostały zewnętrzne integracje i pełny odbiór wizualny. [Stan prac](IMPLEMENTATION_STATUS.md) · [Plan](IMPLEMENTATION_PLAN.md) · [Scenariusz dla prowadzącego](docs/prezentacja.md)
+**Stan projektu.** Na nowym stanowisku uruchomiono lokalny PostgreSQL, FastAPI, workera, Mailpit i klienta Android. Odbiór na emulatorze obejmuje zakup za punkty, zmiany grupowe, wznowienie oczekującej dopłaty oraz anulowanie grupy. Do pełnego pokazu zdalnego potrzebne są konta i konfiguracja usług opisane w raporcie. [Raport odbioru](docs/raport-koncowy.md) · [Stan prac](IMPLEMENTATION_STATUS.md) · [Scenariusz dla prowadzącego](docs/prezentacja.md)
 
 ## Dokumentacja techniczna i akademicka
 
@@ -75,7 +75,7 @@ Lokalny wariant debug emulatora używa `http://10.0.2.2:8000`. Na telefonie lub 
 
 ## Uruchomienie testów po implementacji
 
-Po [przygotowaniu środowiska Python i lokalnego PostgreSQL](docs/database/uruchomienie.md) wykonaj z katalogu głównego `.\.venv\Scripts\python -m pytest -q backend/tests`. [Osobne przebiegi, raporty i pokrycie](docs/testy.md)
+Po [przygotowaniu środowiska Python i Dockera](START_TUTAJ.md) wykonaj z katalogu głównego `.\.venv\Scripts\python.exe -m pytest -q backend/tests --postgres-container`. [Osobne przebiegi, raporty i pokrycie](docs/testy.md)
 
 W PowerShell, z katalogu `mobile`:
 

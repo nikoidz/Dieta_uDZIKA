@@ -19,7 +19,7 @@ Specyfikacja OpenAPI 3.1 opisuje modele JSON, uwierzytelnienie, parametry, błę
 
 ## Zatwierdzenie i ponawianie
 
-Wycena jest związana z zalogowanym klientem i konkretną operacją. Projektowo ważna jest 15 minut, a rezerwacja punktów trwa najwyżej do wygaśnięcia płatności lub najwcześniejszej zajętej partii. Punkty i promocje rezerwuje się przy potwierdzeniu zakupu lub dopłaty. Odczyt wyceny nie zmienia salda. Wyliczenia porcji, wartości i punktów należą do serwera.
+Wycena jest związana z zalogowanym klientem i konkretną operacją. Ważność wyceny podaje API. Rezerwacja punktów trwa najwyżej do wygaśnięcia płatności lub najwcześniejszej zajętej partii. Punkty i promocje rezerwuje się przy potwierdzeniu zakupu lub dopłaty. Odczyt wyceny nie zmienia salda. Wyliczenia porcji, wartości i punktów należą do serwera.
 
 Każde potwierdzenie zmieniające stan finansowy i utworzenie próby płatności wymagają nagłówka `Idempotency-Key` z UUID. Android zachowuje klucz przy ponowieniu tej samej operacji po utracie połączenia. Zmieniona treść lub nowa decyzja klienta dostaje nowy klucz. Sprawdzenie wcześniej zapisanego wyniku poprzedza sprawdzenie wygaśnięcia wyceny. Podczas rejestracji płatności ponowienie wznawia tę samą próbę. Kwoty i daty widoczne w zwróconej wycenie nie są parametrami potwierdzenia.
 
@@ -37,7 +37,14 @@ Lista z paginacją zwraca `items` i `next_cursor` (null na końcu). Serwer porz�
 
 ## Sprawdzenie kontraktu
 
-Z katalogu projektu polecenie `python docs/api/verify_contract.py` sprawdza OpenAPI, strukturę żądań i odpowiedzi przykładu, uprawnienia tras administracyjnych, powiązania identyfikatorów oraz bilans zakupu i zwrotów. Skrypt korzysta z pakietów `openapi-spec-validator` oraz `jsonschema` w środowisku walidacyjnym. Dostęp do emulatora, konta P24 i hostingu jest zbędny. Testy rzeczywistego API i równoległych transakcji będą wymagały działającego backendu i PostgreSQL.
+Z katalogu projektu polecenie `python docs/api/verify_contract.py` sprawdza OpenAPI, strukturę żądań i odpowiedzi przykładu, uprawnienia tras administracyjnych, powiązania identyfikatorów oraz bilans zakupu i zwrotów. Skrypt korzysta z pakietów `openapi-spec-validator` oraz `jsonschema` w środowisku walidacyjnym.
+
+Aby porównać wykonywane przez Pytest odpowiedzi JSON z kontraktem, uruchom audyt na jednorazowym PostgreSQL. Zakres podany w wyniku to liczba zaobserwowanych par operacja i status HTTP. Pobranie Swagger UI wyświetla ten sam plik kontraktu, z którego korzysta audyt.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path docs/api).Path
+.\.venv\Scripts\python.exe -m pytest -q -p audit_responses backend/tests --postgres-container
+```
 
 ## Rabaty i wartość punktów w kreatorze
 

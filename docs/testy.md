@@ -1,5 +1,21 @@
 # Testy i stan pokrycia
 
+## Odbiór na nowym stanowisku z 15 grudnia 2026 r.
+
+| Zestaw | Wynik |
+|---|---|
+| Pytest na osobnym PostgreSQL 17 i Mailpit | 55 zaliczonych, pokrycie 83,53% (3200 z 3831 wierszy). Audyt zestawił 98 par operacja i status HTTP z OpenAPI, bez rozbieżności odpowiedzi JSON. [JUnit](../reports/backend.xml) · [Coverage XML](../reports/coverage.xml) |
+| Android JVM | 17 zaliczonych, w tym 6 dla finalnego klienta i 11 dla trybu demo. Sprawdzono transport i błędy HTTP, przekroczenie czasu oczekiwania, ponowienie odczytu po utracie sieci, izolację sesji, potwierdzenie grupowe i zapis CSV w UTF-8. [JUnit](../mobile/app/build/reports/tests/testDebugUnitTest/index.html) |
+| Android 17, zestaw podstawowy | 6 zaliczonych na emulatorze z jednorazową bazą i API. [Raport emulatora](../reports/android-regression/index.html) |
+| Scenariusz zmian grupowych na Androidzie 17 | Logowanie, wycena grupy, oczekująca dopłata przy ponownym wejściu i odtworzeniu aktywności, anulowanie dwóch dostaw, zakup za 49,00 pkt i panel administratora. Wynik finansowy i stan dostaw sprawdzono w osobnym PostgreSQL. [Raport emulatora](../reports/android-group-default/index.html) |
+| Motywy i zapis CSV | Zmiany grupowe sprawdzono w obu motywach przy tekście 150%. W pełnym przebiegu nocnym odczytano również ponowną wycenę i operacje portfela. W osobnym przebiegu systemowy selektor Androida zapisał CSV w katalogu Pobrane, a test odczytał nagłówek i pozycje z zapisanego pliku. [Motywy](ui/interfejs.md#zmiany-grupowe-przy-tekście-150) · [Raport nocny](../reports/android-group-night/index.html) · [Raport zapisu CSV](../reports/android-export/index.html) |
+| Wąski ekran 320 dp, tekst 150% | Po zmianie układu filtrów portfela zaliczono scenariusz grupowy oraz otwarcie historii i wygasających partii. [Raport 320 dp](../reports/android-group-320dp/index.html) · [Zrzut portfela](ui/historia-punktow-320dp.png) |
+| Kompilacja i kontrola statyczna | APK debug i niepodpisany release, Ruff, kompilacja Pythona i Android Lint z 0 błędów oraz 31 ostrzeżeniami. [Android Lint](../mobile/app/build/reports/lint-results-debug.html) |
+
+Dodane testy backendu potwierdzają rotację tokenu i unieważnienie pojedynczego urządzenia, filtry i uprawnienia administratora, zwrot do źródłowych partii punktów dla dwóch dostaw, odporność na równoległe anulowania, odrzucenie błędnego podpisu P24, rozliczenie grupowej dopłaty z symulowanym operatorem oraz wznowienie zadania workera po wygaśnięciu dzierżawy. Sprawdzenie odpowiedzi API obejmuje zaobserwowane statusy i schematy JSON, również błędy. [Polecenie audytu](api/kontrakt.md#sprawdzenie-kontraktu)
+
+Scenariusz urządzeniowy zmian zamówień uruchamia się przez `mobile/acceptance/run_local.py` z opcją `DIETA_GROUP_CHANGES=1`. Opcja `DIETA_EXPORT_CSV=1` uruchamia zapis w systemowej aplikacji Dokumenty z otwartym lokalnym katalogiem Pobrane. Zestaw używa własnej bazy i wymaga wolnego portu 8000, tak samo jak zestaw podstawowy.
+
 ## Odbiór Androida z 13 grudnia 2026 r.
 
 Rozszerzony scenariusz urządzeniowy przeszedł z lokalnym FastAPI i PostgreSQL na ekranie 320 × 568 dp w obu motywach przy czcionce 150%. Obejmuje korektę danych konta oraz zamówienie po przekroczeniu zakresu dni i limitu punktów. Każdy przebieg zakończyła kontrola zapisanego zamówienia w bazie. [Zrzuty i obserwacje](ui/interfejs.md#formularze-na-telefonie-o-szerokości-320-dp)
@@ -102,21 +118,28 @@ Tabela opisuje docelowe scenariusze. Dla P1 sprawdzono granicę zasięgu, geokod
 Polecenia PowerShell wykonuje się w katalogu projektu. Wymagane są Docker Desktop, środowisko Python z zależnościami projektu i coverage. Testcontainers tworzy osobny PostgreSQL i Mailpit. Alternatywny przebieg na istniejącym lokalnym PostgreSQL opisuje [instrukcja bazy](database/uruchomienie.md). Testy poczty korzystają z lokalnych portów SMTP i HTTP przekazanych w środowisku.
 
 ```powershell
-uv pip install --python .venv/Scripts/python.exe -r backend/requirements.txt 'coverage>=7.10,<8'
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 New-Item -ItemType Directory -Force reports | Out-Null
 .\.venv\Scripts\python.exe -m coverage run --source=backend '--omit=backend/tests/*' -m pytest -q backend/tests --postgres-container --junitxml=reports/backend-testcontainers.xml
 .\.venv\Scripts\python.exe -m coverage xml -o reports/coverage-final.xml
 ```
 
-Dla Androida ustaw JDK Android Studio i wybierz uruchomiony emulator testowy przez `ANDROID_SERIAL`. W tym przebiegu użyto `emulator-5582`. [Program odbiorowy](../mobile/acceptance/run_local.py) zajmuje port 8000, uruchamia FastAPI i bazę pokazową, przekazuje jednorazowe hasło do testów i po zakupie sprawdza zamówienie w PostgreSQL. Emulator łączy się z serwerem debug przez `10.0.2.2`.
+Dla Androida ustaw JDK Android Studio i wybierz uruchomiony emulator testowy przez `ANDROID_SERIAL`. Na nowym stanowisku użyto `emulator-5554`. [Program odbiorowy](../mobile/acceptance/run_local.py) zajmuje port 8000, uruchamia FastAPI i bazę pokazową, przekazuje jednorazowe hasło do testów i po zakupie sprawdza zamówienie w PostgreSQL. Emulator łączy się z serwerem debug przez `10.0.2.2`.
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_SERIAL = 'emulator-5582'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+& "$env:ANDROID_HOME\platform-tools\adb.exe" devices
+$env:ANDROID_SERIAL = 'emulator-5554'
 Push-Location mobile
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 Pop-Location
-.\.venv\Scripts\python.exe mobile/acceptance/run_local.py
+docker compose stop api
+try {
+    .\.venv\Scripts\python.exe mobile/acceptance/run_local.py
+} finally {
+    docker compose start api
+}
 ```
 
 ### Odbiór wizualny Androida
@@ -125,10 +148,12 @@ Na osobnym emulatorze testowym ustaw skalę tekstu 150%. Zmienna `DIETA_VISUAL_T
 
 Aby powtórzyć wariant telefonu o szerokości 320 dp, przed ustawieniem skali tekstu wykonaj na tym emulatorze `adb -s $env:ANDROID_SERIAL shell wm size 640x1136` oraz `adb -s $env:ANDROID_SERIAL shell wm density 320`. Scenariusz sprawdza poprawienie błędnego adresu e-mail i powtórzonego hasła, ponowienie logowania po odmowie serwera oraz korektę liczby dni i punktów przed zakupem.
 
-Wariant ze zmianą dostawy i przedłużeniem uruchom, ustawiając `$env:DIETA_RENEWAL = '1'` przed pętlą. Skrypt tworzy jednorazową skrzynkę Mailpit i przekazuje kod z wiadomości do formularza Androida. Po zakończeniu usuń ustawienie poleceniem `Remove-Item Env:DIETA_RENEWAL`, aby wrócić do zwykłego zakupu.
+Wariant ze zmianą dostawy i przedłużeniem uruchom, ustawiając `$env:DIETA_RENEWAL = '1'` przed pętlą. Skrypt tworzy jednorazową skrzynkę Mailpit i przekazuje kod z wiadomości do formularza Androida. W wariancie grupowym ustaw `$env:DIETA_GROUP_CHANGES = '1'`. Te dwa warianty uruchamiaj na osobnych bazach.
 
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$fontScale = (& $adb -s $env:ANDROID_SERIAL shell settings get system font_scale).Trim()
+docker compose stop api
 & $adb -s $env:ANDROID_SERIAL shell settings put system font_scale 1.5
 try {
     foreach ($theme in 'Dzienny', 'Nocny') {
@@ -138,6 +163,12 @@ try {
     }
     & $adb -s $env:ANDROID_SERIAL pull /data/local/tmp/dieta-odbior reports/
 } finally {
-    Remove-Item Env:DIETA_VISUAL_THEME -ErrorAction SilentlyContinue
+    Remove-Item Env:DIETA_VISUAL_THEME, Env:DIETA_RENEWAL, Env:DIETA_GROUP_CHANGES -ErrorAction SilentlyContinue
+    if ($fontScale -eq 'null') {
+        & $adb -s $env:ANDROID_SERIAL shell settings delete system font_scale
+    } else {
+        & $adb -s $env:ANDROID_SERIAL shell settings put system font_scale $fontScale
+    }
+    docker compose start api
 }
 ```

@@ -1,4 +1,24 @@
-# Stan na 15 grudnia 2026
+# Stan na nowym stanowisku — 15 grudnia 2026
+
+## Pierwsze uruchomienie lokalne
+
+Źródła z pakietu przekazania zapisano w lokalnym Git jako `f819696`. Doinstalowano Python 3.12.10 i przygotowano środowisko `.venv` z zależnościami testowymi. Wygenerowano lokalny `.env` z nowymi sekretami i wskazano istniejący SDK Androida w ignorowanym `mobile/local.properties`. Na Windows dostępne są JBR 25.0.3, SDK 37.0, Build Tools 36.0.0 i obrazy emulatora Android 17. Docker Desktop uruchomił silnik 29.9.2 z Compose 5.6.1.
+
+Na nowych woluminach uruchomiono PostgreSQL 17.12, FastAPI, workera i Mailpit. Usługa `init` zakończyła się kodem 0, wszystkie usługi długotrwałe osiągnęły stan healthy, a API zwróciło `{"status":"ready"}`. PostgreSQL potwierdził rewizję `0011_kitchen_units`, osiem diet i 200 posiłków. Zaimportowano fikcyjne dane prezentacji i utworzono lokalnego administratora `odbior-admin@dietaudzika.test`. Na tych samych danych z raportu kuchni porównano 23 pozycje w SQL, JSON i CSV, a globalne statystyki wskazały sześć opłaconych zamówień i cztery ponowione zakupy.
+
+## Zmiany grupowe w Androidzie
+
+Podczas odświeżania listy wybrane dostawy zachowują identyfikatory i wersje. Gdy wersja albo dostępność się zmienia, klient wymaga usunięcia nieaktualnych pozycji przed nową wyceną. Odbiór anulowania może ponowić potwierdzenie pod tym samym kluczem bez pobierania listy dostaw. Nowa odpowiedź zawiera terminy, a starsze zapisane wyniki nadal dają się odczytać. Powrót do zamówienia z oczekującej dopłaty zachowuje lokalny identyfikator potwierdzenia, dzięki czemu można wznowić płatność w szczegółach zamówienia.
+
+## Testy i ograniczenia
+
+Zaliczono 55 testów backendu z PostgreSQL i Mailpit, 17 testów JVM i 6 testów podstawowego zestawu Androida na emulatorze. Pokrycie Pythona wyniosło 83,53%. Porównano 98 zaobserwowanych par operacja i status HTTP z kontraktem OpenAPI. Zbudowano APK debug i niepodpisany release. Lint zakończył się z 0 błędów i 31 ostrzeżeniami. Osobny scenariusz zmian grupowych przeszedł przy tekście 150% w obu motywach. W motywie nocnym dodatkowo sprawdzono ponowny zakup z bieżącą wyceną 680,00 zł, historię anulowania w portfelu i daty ważności punktów. Uzupełniono [raport testów](docs/testy.md) i dodano walidację kontraktu do konfiguracji CI.
+
+W oddzielnym przebiegu systemowy selektor dokumentów zapisał CSV w lokalnym katalogu Pobrane emulatora. Test odczytał nagłówek i dane z tego pliku. Na ekranie 320 dp przy tekście 150% filtry portfela przechodzą teraz do kolejnego wiersza. Scenariusz grupowy i przełączanie portfela przeszły po poprawce. Po odbiorze przywrócono ustawienia emulatora, zainstalowano aktualny debug APK i ponownie potwierdzono `/health/ready` w Compose.
+
+Pełny odbiór zewnętrzny pozostaje otwarty dla zdalnego GitHub Actions i Render, konta Przelewy24 Sandbox z publicznym callbackiem, własnego geokodera, zewnętrznego SMTP oraz linków zweryfikowanych z publicznej domeny. [Raport dla prowadzącego](docs/raport-koncowy.md) podaje wyniki, instrukcje i wymagane dostępy.
+
+# Stan na 15 grudnia 2026 przed przeniesieniem
 
 ## Przeniesienie na drugi komputer
 

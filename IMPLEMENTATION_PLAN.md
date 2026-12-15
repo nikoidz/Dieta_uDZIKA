@@ -41,4 +41,8 @@ Kolejność od 2 grudnia 2026 r. obejmuje najpierw funkcje projektu, integracje,
 
 Na drugim komputerze najpierw wykonać [pierwsze uruchomienie](START_TUTAJ.md) na nowej lokalnej bazie, potwierdzić gotowość API, dostęp do Mailpit oraz logowanie konta pokazowego na emulatorze. Zachować osobny wynik dla nowego stanowiska.
 
+[Wyniki nowego stanowiska](IMPLEMENTATION_STATUS.md#stan-na-nowym-stanowisku--15-grudnia-2026) obejmują usługi Compose, migrację i dane pokazowe, testy API i Androida oraz sprawdzenia obu motywów przy tekście 150%. Porównano rozliczenia grupowe, historię portfela, nową wycenę po ponowieniu zakupu oraz dane kuchni z SQL, JSON i CSV. [Raport odbioru](docs/raport-koncowy.md)
+
+Do zamknięcia pozostają płatności u operatora i powrót z przeglądarki, odbiór rzeczywistych adresów i linków z poczty, wdrożenie z CI/CD oraz pełny pokaz z tymi usługami. Zakres odbioru lokalnego obejmuje systemowy zapis CSV na emulatorze. Pełny pomiar kontrastu i ręczny przegląd widoków niewłączonych do [scenariuszy urządzeniowych](docs/testy.md) pozostają otwarte.
+
 [Lista zadań dla kolejnego konta Codex](PRZEKAZANIE_CODEX.md) porządkuje dalsze prace. Najpierw porównać zmiany grupowe, dopłaty i odtwarzanie stanu klienta z wymaganiami i uzupełnić potwierdzone braki funkcji. Następnie w osobnej fazie rozszerzyć testy z rozdziałów 35–37, powtórzyć pomiar pokrycia i zakończyć odbiór Androida. Po uzyskaniu dostępów potwierdzić integracje i zdalne wdrożenie. Na koniec przejść prezentację, zaktualizować 98 kryteriów i przygotować raport z rozdziału 46.

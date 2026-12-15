@@ -1,5 +1,7 @@
 # Dieta Udzika — przekazanie projektu 15 grudnia 2026 r.
 
+Wyniki prac po przeniesieniu do Windows znajdują się w [aktualnym statusie](IMPLEMENTATION_STATUS.md) i [raporcie odbioru](docs/raport-koncowy.md). Poniższe przekazanie opisuje punkt wyjścia.
+
 ## Polecenie do wklejenia na drugim koncie Codex
 
 > Kontynuuj istniejący projekt Dieta Udzika w otwartym katalogu. Zacznij od AGENTS.md i PRZEKAZANIE_CODEX.md. Przeczytaj MASTERPROMPTtuim.docx, IMPLEMENTATION_PLAN.md, najnowsze wpisy IMPLEMENTATION_STATUS.md i docs/kryteria-akceptacji.md. Najpierw porównaj wymagania z kodem i uzupełnij potwierdzone braki funkcji, potem przejdź do osobnej fazy testów i odbioru. Zacznij lokalnie od zmian grupowych, dopłat i odzyskiwania stanu w Androidzie. Wykonuj kolejne dostępne zadania z listy poniżej. Brak kont zewnętrznych nie blokuje pracy lokalnej. Aktualizuj plan i status po każdym etapie. Rozróżniaj kod, wynik lokalny, symulację usługi i wynik zewnętrzny. Zachowaj istniejące zmiany. Nie publikuj projektu ani nie uruchamiaj płatnych usług bez zgody właściciela. Płatności wyłącznie w P24 Sandbox.

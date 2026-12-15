@@ -13,7 +13,7 @@
 | Akcent pomocniczy | `#805721` | `#DFB16B` |
 | Kontener główny | `#DDE8D8` | `#304C49` |
 
-W trybie dziennym ciemna zieleń wyróżnia akcje na kremowym tle. W nocnym jaśniejsze akcenty i tekst kontrastują z granatowym tłem. **Profil** pozwala też przyjąć ustawienie systemowe. Wartości w tabeli pochodzą z kodu. Pomiar kontrastu i odbiór dostępności czekają na fazę testów.
+W trybie dziennym ciemna zieleń wyróżnia akcje na kremowym tle. W nocnym jaśniejsze akcenty i tekst kontrastują z granatowym tłem. **Profil** pozwala też przyjąć ustawienie systemowe. Dla kolorów z kodu obliczono kontrast głównego tekstu z tłem oraz etykiety z tłem głównego przycisku. W motywie dziennym wynosi on odpowiednio 13,48:1 i 9,75:1, a w nocnym 14,72:1 i 10,55:1. Pozostałe kombinacje kolorów i obsługa przez czytnik ekranu wymagają osobnego sprawdzenia.
 
 ## Mapa nawigacji
 
@@ -112,3 +112,14 @@ Na ekranie Medium Phone z tekstem 150% klient otworzył dzisiejszą dostawę po 
 Kod z wiadomości Mailpit wpisano w formularzu przedłużenia. Aplikacja pokazała rabat 10%, termin ważności i najwcześniejszą datę dostawy. Cena nowego zamówienia spadła z 49,00 zł do 44,10 zł. Po opłaceniu go punktami saldo wyniosło 83,90 pkt. Ponowne użycie tego samego kodu zakończyło się odmową.
 
 [![Blokada zmian, wycena, oferta i zastosowany rabat w obu motywach](zmiana-przedluzenie.png)](zmiana-przedluzenie.png)
+
+## Zmiany grupowe przy tekście 150%
+
+Na emulatorze Androida 17 sprawdzono oba motywy. Dwie zmiany z 2000 na 2250 kcal wymagały 8,00 zł dopłaty. Po powrocie do zamówienia i ponownym wejściu ekran nadal pokazywał oba dni i termin płatności. Odtworzenie aktywności pozostawiło możliwość wznowienia. Anulowanie dwóch innych dostaw zwróciło 170,00 pkt, po 85,00 pkt za każdą datę. W motywie nocnym dodatkowo sprawdzono historię operacji i wygasające partie. Wysłanie wpłaty do operatora wymaga konta P24 Sandbox.
+
+| Widok | Motyw dzienny | Motyw nocny |
+|---|---|---|
+| Dopłata za dwie dostawy | [Zrzut](grupa-doplata-dzien.png) | [Zrzut](grupa-doplata-noc.png) |
+| Potwierdzenie anulowania | [Zrzut](grupa-anulowanie-dzien.png) | [Zrzut](grupa-anulowanie-noc.png) |
+
+Przy szerokości 320 dp filtry portfela przechodzą do kolejnego wiersza. Po tej zmianie powtórzono scenariusz przy tekstach 150%, odczytano wpis grupowego anulowania i przełączono widok na wygasające partie. [Historia portfela na ekranie 320 dp](historia-punktow-320dp.png)
