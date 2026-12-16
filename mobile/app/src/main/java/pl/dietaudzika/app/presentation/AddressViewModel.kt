@@ -90,9 +90,20 @@ internal class AddressViewModel @Inject constructor(
     }
 
     fun submit(save: Boolean) = execute { old ->
-        val form = old.form?.takeIf { it.valid } ?: return@execute old
+        try {
+            submitAddress(old, save)
+        } catch (e: AccountError) {
+            if (e.code != "GEOCODER_BUSY") throw e
+            // API odrzuca tę próbę przed zapisem i rezerwuje dostęp do geokodera na sekundę.
+            delay(1_100)
+            submitAddress(old, save)
+        }
+    }
+
+    private suspend fun submitAddress(old: AddressState, save: Boolean): AddressState {
+        val form = old.form?.takeIf { it.valid } ?: return old
         val checked = if (save && old.checked != null) old.checked else profile.validate(old.owner, form)
-        if (!save || !checked.deliverable) old.copy(checked = checked, message = "")
+        return if (!save || !checked.deliverable) old.copy(checked = checked, message = "")
         else {
             profile.save(old.owner, old.editId, form)
             AddressState(old.owner, old.visit, old.revision + 1, message = "Adres został zapisany.")

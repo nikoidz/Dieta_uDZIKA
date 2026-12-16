@@ -4,6 +4,7 @@ from datetime import datetime, time
 from hashlib import sha256
 from math import ceil
 from os import getenv
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import p24
@@ -24,12 +25,29 @@ DEMO_ORIGIN = "http://127.0.0.1:8000"
 DEMO_PATH = "/platnosc/demo/"
 
 
-def demo_enabled():
-    return (
-        getenv("LOCAL_DEMO_PAYMENTS") == "1"
-        and getenv("PUBLIC_BASE_URL", "").rstrip("/") == DEMO_ORIGIN
-        and getenv("SMTP_MODE") == "mailpit"
-    )
+def demo_origin():
+    origin = getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    if origin == DEMO_ORIGIN:
+        if getenv("LOCAL_DEMO_PAYMENTS") == "1" and getenv("SMTP_MODE") == "mailpit":
+            return origin
+        return None
+    if getenv("HOSTED_DEMO_PAYMENTS") != "1" or any(
+        getenv(key)
+        for key in ("P24_MERCHANT_ID", "P24_POS_ID", "P24_API_KEY", "P24_CRC_KEY")
+    ):
+        return None
+    try:
+        url = urlsplit(origin)
+        if (
+            p24.https_url(origin)
+            and origin == f"https://{url.netloc}"
+            and "\\" not in origin
+            and (url.port is None or url.port > 0)
+        ):
+            return origin
+    except ValueError:
+        pass
+    return None
 
 
 class OrderPayment(BaseModel):
@@ -145,7 +163,8 @@ def hold_payment_points(conn, wallet, target, order, modification, now):
 
 
 def create(conn, user, body, key):
-    provider = "DEMO" if demo_enabled() else p24.PROVIDER
+    origin = demo_origin()
+    provider = "DEMO" if origin else p24.PROVIDER
     order = body.order_id if isinstance(body, OrderPayment) else None
     modification = body.modification_id if isinstance(body, ChangePayment) else None
     fingerprint = sha256(body.model_dump_json().encode()).hexdigest()
@@ -186,9 +205,9 @@ def create(conn, user, body, key):
         expires = hold_payment_points(conn, wallet, target, order, modification, now)
         ident = uuid4()
         status = "PENDING"
-        if provider == "DEMO":
+        if origin:
             session = str(uuid4())
-            url = DEMO_ORIGIN + DEMO_PATH + session
+            url = origin + DEMO_PATH + session
         else:
             session = str(ident)
             minutes = max(1, min(99, ceil((expires - now).total_seconds() / 60)))
@@ -244,7 +263,7 @@ def payment_status(conn, user, ident, cancel=False):
 
 
 def demo_attempt(conn, token, *, confirm=None, limits=None):
-    if not demo_enabled():
+    if demo_origin() is None:
         raise missing()
     found = rows(
         conn,

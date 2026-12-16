@@ -49,6 +49,12 @@ Ustaw wartości w zakładce **Environment** odpowiedniej usługi i zastosuj je p
 
 Opcjonalne pierwsze konto administratora utwórz z interaktywnej powłoki usługi API poleceniem `python bootstrap_admin.py`. Skrypt pobiera hasło bez wyświetlania. Inicjalizacja środowiska importuje katalog potrzebny do pracy aplikacji.
 
+## Płatność testowa na publicznym demo
+
+W środowisku pokazowym ustaw `PUBLIC_BASE_URL` na adres HTTPS usługi i dodaj `HOSTED_DEMO_PAYMENTS=1` w **Environment**. Tryb jest dostępny przy pustej konfiguracji konta Przelewy24. Używa wyłącznie fikcyjnych rozliczeń oznaczonych `DEMO` i nie prosi o dane bankowe. Do testów operatora usuń `HOSTED_DEMO_PAYMENTS` i uzupełnij ustawienia Przelewy24 Sandbox.
+
+Z APK połączonego z tym samym hostem utwórz zamówienie z kwotą do zapłaty. Po otwarciu strony z kwotą wybierz **Anuluj próbę** i wróć do zamówienia. Rozpocznij nową próbę, wybierz **Potwierdź płatność testową** i **Wróć do aplikacji**. Po odświeżeniu zamówienie powinno być aktywne. Powrót z symulatora działa wewnątrz aplikacji.
+
 ## Połączenie Androida
 
 W Android Studio otwórz katalog `mobile`. Aby zbudować APK dla zdalnego demo na Windows, poniższe polecenia wykonaj z głównego katalogu repozytorium. Podaj publiczny adres HTTPS z panelu API, bez ścieżki `/api/v1`.

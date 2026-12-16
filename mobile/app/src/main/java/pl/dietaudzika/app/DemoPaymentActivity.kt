@@ -1,6 +1,5 @@
 package pl.dietaudzika.app
 
-import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -10,17 +9,34 @@ import androidx.activity.ComponentActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.net.URI
+
+internal fun demoPaymentPage(link: URI, apiOrigin: String): URI? {
+    val path = link.rawPath ?: return null
+    if (link.rawQuery != null || link.rawFragment != null || !path.matches(demoPaymentPath)) return null
+    val origin = "${link.scheme}://${link.rawAuthority}"
+    return when {
+        apiOrigin == "http://10.0.2.2:8000" && origin == "http://127.0.0.1:8000" ->
+            URI(apiOrigin + path)
+        link.scheme == "https" && origin == apiOrigin -> link
+        else -> null
+    }
+}
+
+private val demoPaymentPath = Regex("/platnosc/demo/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 class DemoPaymentActivity : ComponentActivity() {
     private var browser: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val page = intent.data
-        if (page == null || !isDemoPage(page)) {
+        val link = intent.dataString?.let { runCatching { URI(it) }.getOrNull() }
+        val page = link?.let { demoPaymentPage(it, getString(R.string.api_origin)) }
+        if (page == null) {
             finish()
             return
         }
+        val resultPaths = setOf(page.rawPath, "${page.rawPath}/potwierdz", "${page.rawPath}/anuluj")
         val view = WebView(this)
         browser = view
         WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = true
@@ -32,7 +48,11 @@ class DemoPaymentActivity : ComponentActivity() {
                     finish()
                     return true
                 }
-                return !request.isForMainFrame || !isDemoPage(request.url)
+                val destination = request.url
+                return !request.isForMainFrame || destination.scheme != page.scheme ||
+                    destination.encodedAuthority != page.rawAuthority ||
+                    destination.encodedQuery != null || destination.encodedFragment != null ||
+                    destination.encodedPath !in resultPaths
             }
         }
         ViewCompat.setOnApplyWindowInsetsListener(view) { content, insets ->
@@ -58,14 +78,5 @@ class DemoPaymentActivity : ComponentActivity() {
         }
         browser = null
         super.onDestroy()
-    }
-
-    private fun isDemoPage(uri: Uri): Boolean =
-        uri.scheme == "http" && uri.encodedAuthority == "10.0.2.2:8000" &&
-            uri.encodedQuery == null && uri.encodedFragment == null &&
-            uri.encodedPath?.matches(demoPath) == true
-
-    private companion object {
-        val demoPath = Regex("/platnosc/demo/[0-9a-f-]{36}(/(potwierdz|anuluj))?")
     }
 }

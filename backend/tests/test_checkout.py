@@ -78,15 +78,18 @@ def grant(database, buyer, amount, days):
 
 
 @pytest.mark.parametrize("modification", [False, True])
-def test_local_demo_payment_in_browser(
-    client, database, buyer, monkeypatch, modification
+@pytest.mark.parametrize("online", [False, True])
+def test_demo_payment_in_browser(
+    client, database, buyer, monkeypatch, modification, online
 ):
-    monkeypatch.setenv("LOCAL_DEMO_PAYMENTS", "1")
-    monkeypatch.setenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000")
-    monkeypatch.setenv("SMTP_MODE", "mailpit")
+    origin = "https://demo.example.invalid" if online else "http://127.0.0.1:8000"
+    flag = "HOSTED_DEMO_PAYMENTS" if online else "LOCAL_DEMO_PAYMENTS"
+    monkeypatch.setenv(flag, "1")
+    monkeypatch.setenv("PUBLIC_BASE_URL", origin)
+    monkeypatch.setenv("SMTP_MODE", "starttls" if online else "mailpit")
 
     def unexpected_operator_request(*args, **kwargs):
-        pytest.fail("Lokalna płatność wywołała Przelewy24.")
+        pytest.fail("Płatność demonstracyjna wywołała Przelewy24.")
 
     monkeypatch.setattr(p24, "request_json", unexpected_operator_request)
     if modification:
@@ -123,15 +126,23 @@ def test_local_demo_payment_in_browser(
         )
         assert result.status_code == 201
         payment = result.json()
-        return payment, urlsplit(payment["redirect_url"]).path
+        path = urlsplit(payment["redirect_url"]).path
+        assert payment["redirect_url"] == origin + path
+        return payment, path
 
     payment, page = attempt()
     assert payment["id"] not in page
     status_url = "/api/v1/payments/" + payment["id"] + "/status"
-    monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.example.invalid")
-    assert client.post(page + "/potwierdz").status_code == 404
-    monkeypatch.setenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000")
-    assert "To lokalna symulacja" in client.get(page).text
+    with monkeypatch.context() as disabled:
+        disabled.setenv("PUBLIC_BASE_URL", "http://not-local.example.invalid")
+        assert client.post(page + "/potwierdz").status_code == 404
+    if online:
+        with monkeypatch.context() as sandbox:
+            sandbox.setenv("P24_MERCHANT_ID", "1")
+            assert client.post(page + "/potwierdz").status_code == 404
+    preview = client.get(page).text
+    assert ("To symulacja płatności" if online else "To lokalna symulacja") in preview
+    assert "Żadne środki nie zostaną pobrane" in preview
     assert client.get(status_url).json()["status"] == "PENDING"
     assert "Anulowano próbę testową" in client.post(page + "/anuluj").text
     assert client.get(status_url).json()["status"] == "CANCELLED"

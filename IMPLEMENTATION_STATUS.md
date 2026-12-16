@@ -1,5 +1,21 @@
 # Stan na 16 grudnia 2026
 
+## Symulator płatności przez HTTPS
+
+Dodano opcjonalny `HOSTED_DEMO_PAYMENTS=1` dla publicznego środowiska pokazowego. Przy skonfigurowanym adresie HTTPS aplikacja otwiera stronę z kwotą, zatwierdzeniem i anulowaniem. Po zamknięciu ekranu pobiera stan z API. Próby są zapisywane jako `DEMO` i korzystają z tych samych reguł zamówienia i dopłaty. Przy ustawieniach konta Przelewy24 tryb zdalnego symulatora nie zostanie aktywowany. Zaliczono 61 testów backendu z PostgreSQL, w tym przypadki powtórnego zatwierdzenia, anulowania i braku rozliczenia przy wyłączonej konfiguracji.
+
+## Backend online na Renderze i PostgreSQL w Neon
+
+Backend z commita `a26ba24` uruchomiono jako bezpłatny Render Web Service z osobną bazą Neon Free we Frankfurcie. Render oznaczył wdrożenie jako `Live` po korekcie komendy Docker Command. Publiczny endpoint `https://dieta-udzika.onrender.com/health/ready` zwrócił HTTP 200 i `{"status":"ready"}`. `GET /api/v1/diets?limit=2` zwrócił dwie pozycje z katalogu. Zbudowano lokalny APK debug z `-PdietaApiOrigin=https://dieta-udzika.onrender.com` i uruchomiono go na emulatorze Pixel 7. Logowanie na istniejące konto zdalne, SMTP i zdalne płatności pozostają do sprawdzenia.
+
+W rozszerzonej kontroli publiczne API zwróciło 8 diet i warianty każdej z nich. Nieprawidłowy limit katalogu dał HTTP 422, brak sesji przy odczycie profilu i panelu administratora dał HTTP 401. Ponownie zaliczono 59 testów backendu z osobnym PostgreSQL i Mailpit oraz 17 testów JVM Androida.
+
+W Neon utworzono konta pokazowe `student@example.com` i `admin@example.com`. Rejestrację klienta wykonano przez publiczne API, a weryfikację zakończono jednorazowym tokenem testowym przygotowanym w bazie. Ponowne użycie tokena dało HTTP 422. Potwierdzono sesje i rozdzielenie uprawnień, w tym HTTP 403 dla klienta w panelu administratora. GUS potwierdził adres w Warszawie, a aplikacja odczytała po edycji zapisany adres domyślny. Próba zapisu adresu poza zasięgiem i sprawdzenie nieistniejącego budynku zakończyły się właściwą odmową. Android ponawia raz operację adresową po `GEOCODER_BUSY`. APK z poprawką zbudowano i wgrano na emulatorze.
+
+Zdalny zakup za fikcyjne punkty utworzył jedno aktywne zamówienie pomimo powtórzenia potwierdzenia. Po zmianie kaloryczności dostawa zapisała wersję 2, a historię i 1750 kcal odczytano z publicznego API lub w aplikacji na emulatorze. Administrator odczytał zestawienia produkcji i dostaw, zapotrzebowanie składników oraz eksport CSV.
+
+W Render ustawiono `PUBLIC_BASE_URL` i odcisk certyfikatu testowego APK. Publiczne `/.well-known/assetlinks.json` zwróciło HTTP 200 z pasującym pakietem i odciskiem. Po ponownej weryfikacji emulator zgłosił kod 1024 i dla adresu resetu wskazał systemowy wybór aplikacji. Automatyczne otwieranie linku pozostaje otwarte. Wydanie podpisane innym kluczem będzie wymagało jego odcisku. Żądanie resetu hasła zostało przyjęte, a wiadomości testowe pozostają w kolejce. Do wysyłki potrzebne są worker i skonfigurowany nadawca. Render Free blokuje porty wychodzące 25, 465 i 587. Próba zdalnej płatności zakończyła się `503 P24_UNAVAILABLE` bez przekierowania. Do odbioru zewnętrznego potrzebne są dane konta Sandbox. Lokalny symulator jest sprawdzony w regresji.
+
 ## Regresja i rzeczywiste adresy GUS
 
 Zaliczono 59 testów backendu z PostgreSQL i Mailpit. Pokrycie wyniosło 83,88%, a audyt 102 par operacja i status HTTP nie wykazał rozbieżności odpowiedzi z OpenAPI. Scenariusze Androida objęły zestaw podstawowy, zmiany grupowe wraz z CSV, przedłużenie, płatność demonstracyjną z książką adresową i strony linków pocztowych. [Wyniki i polecenia](docs/testy.md)

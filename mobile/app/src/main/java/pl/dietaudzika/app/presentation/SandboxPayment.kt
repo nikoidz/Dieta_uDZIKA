@@ -19,10 +19,12 @@ import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import kotlinx.coroutines.delay
+import pl.dietaudzika.app.DemoPaymentActivity
 import pl.dietaudzika.app.R
 import pl.dietaudzika.app.core.formattedPrice
 import pl.dietaudzika.app.data.AccountSession
 import pl.dietaudzika.app.data.CheckoutRecord
+import pl.dietaudzika.app.demoPaymentPage
 import pl.dietaudzika.app.domain.PaymentTarget
 
 @Composable
@@ -83,11 +85,8 @@ internal fun SandboxPayment(targetId: String, initial: String?, due: Boolean,
                 link.scheme == "https" && link.rawAuthority == "sandbox.przelewy24.pl" &&
                     link.rawPath.matches(Regex("/trnRequest/[a-zA-Z0-9_-]+")) ->
                     Intent(Intent.ACTION_VIEW, Uri.parse(value)).addCategory(Intent.CATEGORY_BROWSABLE)
-                context.getString(R.string.api_origin) == "http://10.0.2.2:8000" &&
-                    link.scheme == "http" && link.rawAuthority == "127.0.0.1:8000" &&
-                    link.rawPath.matches(Regex("/platnosc/demo/[0-9a-f-]{36}")) ->
-                    Intent(Intent.ACTION_VIEW, Uri.parse("http://10.0.2.2:8000" + link.rawPath))
-                        .setClassName(context.packageName, "pl.dietaudzika.app.DemoPaymentActivity")
+                demoPaymentPage(link, context.getString(R.string.api_origin)) != null ->
+                    Intent(context, DemoPaymentActivity::class.java).setData(Uri.parse(value))
                 else -> error("Nieobsługiwany adres płatności.")
             }
             context.startActivity(action)

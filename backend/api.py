@@ -449,6 +449,11 @@ def demo_payment_page(payment, token):
     status = payment["status"]
     grosz = payment["amount_grosz"]
     amount = f"{grosz // 100},{grosz % 100:02d} zł"
+    description = (
+        "To lokalna symulacja."
+        if payments.demo_origin() == payments.DEMO_ORIGIN
+        else "To symulacja płatności."
+    )
     if status == "PENDING":
         content = f"""<form method="post">
             <button formaction="{payments.DEMO_PATH}{token}/potwierdz">Potwierdź płatność testową</button>
@@ -476,7 +481,7 @@ def demo_payment_page(payment, token):
         a {{ color: #294b36; font-weight: bold; }}
         </style>
         <main><p>Dieta Udzika · tryb demonstracyjny</p><h1>Płatność testowa</h1>
-        <p>To lokalna symulacja. Żadne środki nie zostaną pobrane.</p>
+        <p>{description} Żadne środki nie zostaną pobrane.</p>
         <p>Kwota testowa <strong>{amount}</strong></p>{content}</main></html>""",
         headers={
             "Cache-Control": "no-store",
