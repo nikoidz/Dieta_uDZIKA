@@ -4,6 +4,8 @@
 
 Dodano opcjonalny `HOSTED_DEMO_PAYMENTS=1` dla publicznego środowiska pokazowego. Przy skonfigurowanym adresie HTTPS aplikacja otwiera stronę z kwotą, zatwierdzeniem i anulowaniem. Po zamknięciu ekranu pobiera stan z API. Próby są zapisywane jako `DEMO` i korzystają z tych samych reguł zamówienia i dopłaty. Przy ustawieniach konta Przelewy24 tryb zdalnego symulatora nie zostanie aktywowany. Zaliczono 61 testów backendu z PostgreSQL, w tym przypadki powtórnego zatwierdzenia, anulowania i braku rozliczenia przy wyłączonej konfiguracji.
 
+Włączono opcję na istniejącej bezpłatnej usłudze Render i wdrożono commit `c86d59e`. `/health/ready` zwrócił HTTP 200. Na emulatorze z publicznym API sprawdzono płatność testową o wartości 65,00 zł. Po anulowaniu aplikacja zachowała stan oczekujący, a po ponowieniu, zatwierdzeniu i powrocie pokazała potwierdzenie płatności. Neon zapisał kolejno `DEMO/CANCELLED` i `DEMO/VERIFIED`, jedno zdarzenie weryfikacji i zamówienie `ACTIVE`. Przeszło 19 testów JVM Androida. APK debug zbudowano i wgrano na emulatorze. Zbudowano również niepodpisany wariant release.
+
 ## Backend online na Renderze i PostgreSQL w Neon
 
 Backend z commita `a26ba24` uruchomiono jako bezpłatny Render Web Service z osobną bazą Neon Free we Frankfurcie. Render oznaczył wdrożenie jako `Live` po korekcie komendy Docker Command. Publiczny endpoint `https://dieta-udzika.onrender.com/health/ready` zwrócił HTTP 200 i `{"status":"ready"}`. `GET /api/v1/diets?limit=2` zwrócił dwie pozycje z katalogu. Zbudowano lokalny APK debug z `-PdietaApiOrigin=https://dieta-udzika.onrender.com` i uruchomiono go na emulatorze Pixel 7. Logowanie na istniejące konto zdalne, SMTP i zdalne płatności pozostają do sprawdzenia.
