@@ -65,7 +65,9 @@ internal fun CheckoutDelivery(diet: String, variant: CatalogVariant, count: Int,
             return
         }
         AccountSection(model.addresses, Unit, revision) { addresses ->
-            val address = addresses.find { it.id == selected } ?: addresses.firstOrNull()
+            val address = addresses.find { it.id == selected }
+                ?: addresses.firstOrNull { it.default }
+                ?: addresses.firstOrNull()
             fun price(units: Long) {
                 if (address != null && dates.size == count) model.price(screen,
                     OrderSelection(variant.id, address.id, dates.toList(), skip, promotion, linkReceipt), units)

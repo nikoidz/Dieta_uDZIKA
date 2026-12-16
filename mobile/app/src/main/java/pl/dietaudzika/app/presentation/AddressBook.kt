@@ -81,4 +81,7 @@ private fun AddressEditor(model: AddressViewModel, state: AddressState) {
     TextButton(onClick = { links.openUri("https://www.openstreetmap.org/copyright") }) {
         Text("Geokodowanie: Nominatim · © OpenStreetMap contributors", style = MaterialTheme.typography.bodySmall)
     }
+    TextButton(onClick = { links.openUri("https://geo.stat.gov.pl/api/fts/") }) {
+        Text("Geokodowanie: Główny Urząd Statystyczny", style = MaterialTheme.typography.bodySmall)
+    }
 }

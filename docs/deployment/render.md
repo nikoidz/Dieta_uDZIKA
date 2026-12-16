@@ -36,13 +36,15 @@ CD wymaga udanego CI i pushu lub ręcznego uruchomienia na chronionej gałęzi d
 
 ## Konfiguracja integracji
 
+Konto Przelewy24 Sandbox można przygotować przed publikacją kodu i wdrożeniem Render. Operator wymaga konta sprzedawcy i akceptacji umowy przez właściciela. Po aktywacji środowiska testowego użyj kluczy z panelu Sandbox. Publiczny adres HTTPS jest potrzebny podczas próby odbioru powiadomienia o płatności. [Aktywacja środowiska testowego Przelewy24](https://www.przelewy24.pl/centrum-pomocy/wsparcie-techniczne-api/jak-zalozyc-srodowisko-testowe)
+
 Ustaw wartości w zakładce **Environment** odpowiedniej usługi i zastosuj je przez ponowne wdrożenie. Publiczny adres API trafia do obu usług jako `PUBLIC_BASE_URL`. Render odczytuje go z wbudowanej zmiennej `RENDER_EXTERNAL_URL` usługi WWW. [Zmienne środowiskowe Render](https://render.com/docs/environment-variables)
 
 | Usługa | Zmienne | Zastosowanie |
 |---|---|---|
 | Worker | `SMTP_HOST`, `SMTP_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Wprowadź host operatora poczty, zatwierdzonego nadawcę i dane logowania. Blueprint ustawia STARTTLS na porcie 587. Uzupełnij pocztę przed pierwszą rejestracją konta. |
 | API | `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_API_KEY`, `P24_CRC_KEY` | Podaj dane konta Przelewy24 Sandbox. Callback to `POST /api/v1/payments/przelewy24/callback` pod publicznym adresem API, a ścieżka powrotu użytkownika to `/platnosc/powrot`. |
-| API | `GEOCODER_SEARCH_URL`, opcjonalnie `GEOCODER_USER_AGENT` | Do weryfikacji adresów dostaw ustaw adres HTTPS zasobu `/search` własnej instancji Nominatim z danymi Polski. |
+| API | `GEOCODER_GUS_ENABLED` lub `GEOCODER_SEARCH_URL`, opcjonalnie `GEOCODER_USER_AGENT` | Ustaw `GEOCODER_GUS_ENABLED=1` dla API GUS lub podaj adres HTTPS zasobu `/search` własnej instancji Nominatim z danymi Polski. [Konfiguracja adresów](../api/uruchomienie.md#adresy-i-zasięg-dostaw) |
 | API | `ANDROID_APP_CERT_SHA256` | Podaj odcisk SHA-256 certyfikatu podpisującego instalowany APK. API publikuje powiązanie w `/.well-known/assetlinks.json`. |
 
 Opcjonalne pierwsze konto administratora utwórz z interaktywnej powłoki usługi API poleceniem `python bootstrap_admin.py`. Skrypt pobiera hasło bez wyświetlania. Inicjalizacja środowiska importuje katalog potrzebny do pracy aplikacji.
@@ -62,3 +64,5 @@ try {
 ```
 
 Wynikiem jest `mobile/app/build/outputs/apk/debug/app-debug.apk`. Parametr ustawia serwer dla zapytań i host linków obsługiwanych przez aplikację. Lokalny wariant debug bez parametru nadal korzysta z emulatorowego adresu `10.0.2.2`.
+
+Odcisk do `ANDROID_APP_CERT_SHA256` odczytaj z pliku APK przeznaczonego do instalacji poleceniem `apksigner verify --print-certs` z Android SDK Build Tools. Po zmianie podpisu aplikacji odczytaj odcisk ponownie.

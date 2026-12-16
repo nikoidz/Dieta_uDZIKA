@@ -1,10 +1,11 @@
-"""Geokodowanie budynków w Polsce przez skonfigurowaną instancję Nominatim."""
+"""Geokodowanie budynków w Polsce przez Nominatim lub serwis GUS."""
 
 import hashlib
 import hmac
 import json
 import math
 import unicodedata
+from os import getenv
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -13,6 +14,14 @@ from access import key
 from api_common import ServiceError
 from external_http import request_json
 from integration_settings import GeocoderSettings
+
+GUS_ENDPOINT = "https://geo.stat.gov.pl/api/fts/gc/pkt"
+DEMO_LOCATIONS = {
+    ("warszawa", "00-001", "przykładowa", "1"): (52.22977, 21.01178),
+    ("warszawa", "00-001", "kuby", "1"): (52.23705, 21.01753),
+    ("warszawa", "00-001", "testowa", "2"): (52.22977, 21.01178),
+    ("suwałki", "16-400", "testowa", "2"): (54.1115, 22.9300),
+}
 
 
 def offline():
@@ -37,7 +46,7 @@ def street_name(value):
     return normalized(value).removeprefix("ul. ").removeprefix("ulica ")
 
 
-def lookup(endpoint, form, user_agent):
+def nominatim_lookup(endpoint, form, user_agent):
     query = {
         "format": "jsonv2",
         "addressdetails": "1",
@@ -102,10 +111,88 @@ def lookup(endpoint, form, user_agent):
     return candidates.pop()
 
 
+def gus_lookup(endpoint, form, user_agent):
+    query = {
+        "miejsc_nazwa": form.city,
+        "pkt_kodPocztowy": form.postal_code,
+        "pkt_numer": form.building,
+    }
+    if form.street:
+        query["ul_pelna"] = form.street
+    try:
+        data = request_json(
+            "POST",
+            endpoint,
+            body={"epsg": 4326, "reqs": [query], "useExtServiceIfNotFound": False},
+            headers={"User-Agent": user_agent or "DietaUdzika/1.0"},
+            timeout=5,
+            limit=256 * 1024,
+        )
+        if not isinstance(data, list) or len(data) != 1 or data[0]["source"] != "FTS":
+            raise ValueError
+        point = data[0].get("single")
+        if point is None or (
+            normalized(point.get("miejsc_nazwa") or "") != normalized(form.city)
+            or point.get("pkt_kodPocztowy") != form.postal_code
+            or normalized(point.get("pkt_numer") or "") != normalized(form.building)
+            or street_name(point.get("ul_pelna") or "")
+            != street_name(form.street or "")
+        ):
+            raise unknown()
+        geometry = point["geometry"]
+        lon, lat = geometry["coordinates"]
+        if (
+            geometry["type"] != "Point"
+            or type(lat) not in (int, float)
+            or type(lon) not in (int, float)
+            or not (-90 <= lat <= 90 and -180 <= lon <= 180)
+        ):
+            raise ValueError
+        return lat, lon
+    except (
+        OSError,
+        httpx.HTTPError,
+        httpx.InvalidURL,
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+    ):
+        raise offline() from None
+
+
 def coordinates(database, form):
+    location = (
+        normalized(form.city),
+        form.postal_code,
+        street_name(form.street or ""),
+        normalized(form.building),
+    )
     try:
         settings = GeocoderSettings()
         endpoint = settings.search_url.strip()
+    except ValueError as exc:
+        raise offline() from exc
+    if (
+        not endpoint
+        and getenv("LOCAL_DEMO_GEOCODER") == "1"
+        and getenv("PUBLIC_BASE_URL", "").rstrip("/") == "http://127.0.0.1:8000"
+        and getenv("SMTP_MODE") == "mailpit"
+    ):
+        point = DEMO_LOCATIONS.get(location)
+        if point is not None:
+            return point
+        if not settings.gus_enabled:
+            raise ServiceError(
+                422,
+                "ADDRESS_NOT_FOUND",
+                "W pokazie użyj adresu Kuby 1 albo Przykładowa 1, 00-001 Warszawa.",
+            )
+    provider_name, lookup = "nominatim", nominatim_lookup
+    if not endpoint and settings.gus_enabled:
+        endpoint = GUS_ENDPOINT
+        provider_name, lookup = "gus", gus_lookup
+    try:
         url = urlsplit(endpoint)
         hostname = url.hostname
     except ValueError as exc:
@@ -116,7 +203,7 @@ def coordinates(database, form):
         or url.password
         or url.query
         or url.fragment
-        or url.hostname.rstrip(".").lower() == "nominatim.openstreetmap.org"
+        or hostname.rstrip(".").lower() == "nominatim.openstreetmap.org"
         or not (
             url.scheme == "https"
             or (
@@ -126,13 +213,7 @@ def coordinates(database, form):
         )
     ):
         raise offline()
-    provider = "nominatim:" + hashlib.sha256(endpoint.encode()).hexdigest()
-    location = [
-        normalized(form.city),
-        form.postal_code,
-        street_name(form.street or ""),
-        normalized(form.building),
-    ]
+    provider = provider_name + ":" + hashlib.sha256(endpoint.encode()).hexdigest()
     hashed = hmac.new(
         key().encode(), json.dumps(location, ensure_ascii=False).encode(), "sha256"
     ).hexdigest()

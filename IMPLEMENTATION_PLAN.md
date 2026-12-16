@@ -39,6 +39,14 @@ Kolejność od 2 grudnia 2026 r. obejmuje najpierw funkcje projektu, integracje,
 
 ## Przekazanie prac 15 grudnia 2026 r.
 
+Na lokalny pokaz dostępny jest [symulator płatności](docs/prezentacja.md#lokalna-symulacja-płatności). Osobne okno Androida pozwala potwierdzić lub anulować próbę bez konta operatora. Odbiór rzeczywistego Przelewy24 Sandbox nadal figuruje w części zewnętrznej.
+
+Zakończono lokalny odbiór książki adresowej na emulatorze z jednorazową bazą i testowym geokoderem HTTP. Sprawdzono adres w zasięgu, przekroczenie 50 km i awarię dostawcy. [Powtórzenie odbioru](docs/testy.md)
+
+Zakończono lokalny odbiór stron czterech linków z Mailpit na emulatorze. Publiczne Android App Links pozostają w odbiorze zewnętrznym. [Powtórzenie odbioru](docs/testy.md)
+
+Dodano weryfikację rzeczywistych adresów przez API GUS jako drugą opcję obok Nominatim. Z kontenera sprawdzono dwa budynki publiczne oddalone o 0,42 km od Warszawy i 108,48 km od Białegostoku oraz niezgodny kod pocztowy. [Konfiguracja](docs/api/uruchomienie.md#adresy-i-zasięg-dostaw)
+
 Na drugim komputerze najpierw wykonać [pierwsze uruchomienie](START_TUTAJ.md) na nowej lokalnej bazie, potwierdzić gotowość API, dostęp do Mailpit oraz logowanie konta pokazowego na emulatorze. Zachować osobny wynik dla nowego stanowiska.
 
 [Wyniki nowego stanowiska](IMPLEMENTATION_STATUS.md#stan-na-nowym-stanowisku--15-grudnia-2026) obejmują usługi Compose, migrację i dane pokazowe, testy API i Androida oraz sprawdzenia obu motywów przy tekście 150%. Porównano rozliczenia grupowe, historię portfela, nową wycenę po ponowieniu zakupu oraz dane kuchni z SQL, JSON i CSV. [Raport odbioru](docs/raport-koncowy.md)

@@ -29,6 +29,8 @@ docker compose ps -a
 
 W razie błędu zatrzymaj się na danym kroku. Po uruchomieniu poczekaj na zakończenie usługi `init` kodem 0 i gotowość `db`, `api`, `worker` i `mailpit`. Sprawdź [gotowość API](http://127.0.0.1:8000/health/ready) i [Mailpit](http://127.0.0.1:8025). Oczekiwana odpowiedź API to `{"status":"ready"}`. W razie problemów sprawdź `docker compose logs init api worker`. Zachowaj `.env` tylko lokalnie.
 
+Do pokazu włącz w lokalnym `.env` ustawienia `LOCAL_DEMO_PAYMENTS=1` i `LOCAL_DEMO_GEOCODER=1`, a potem wykonaj `docker compose up -d --wait`. Pierwsza opcja uruchamia płatności bez pobierania środków, druga pozwala sprawdzać przykładowe adresy. Rzeczywiste adresy można dodatkowo sprawdzać przez GUS po ustawieniu `GEOCODER_GUS_ENABLED=1`. [Adresy i zasięg](docs/api/uruchomienie.md#adresy-i-zasięg-dostaw)
+
 ## 3. Aplikacja i konta testowe
 
 1. Wykonaj `docker compose exec api python demo.py --presentation`, aby utworzyć fikcyjne zamówienia, punkty i konto pokazowe. Administratora możesz utworzyć przez `docker compose exec api python bootstrap_admin.py`.
@@ -40,4 +42,4 @@ W razie błędu zatrzymaj się na danym kroku. Po uruchomieniu poczekaj na zako�
 
 To kopia źródeł do dalszej pracy na świeżej bazie. Archiwum nie zawiera poprzednich kont i zamówień z lokalnego PostgreSQL, poczty, haseł, kluczy podpisu, środowiska Pythona, APK, katalogów kompilacji, surowych raportów ani historii rozmowy. Opis prac i wcześniejszych wyników znajduje się w [statusie](IMPLEMENTATION_STATUS.md) i [instrukcji przekazania](PRZEKAZANIE_CODEX.md). Pierwotne repozytorium nie miało commitów ani adresu zdalnego. W rozpakowanej kopii można zainicjalizować Git lokalnie.
 
-Dołączenie usług zewnętrznych wymaga osobnych dostępów. Własny geokoder jest potrzebny do weryfikacji nowych adresów. Do pracy lokalnej można użyć zaimportowanego adresu i punktów. Przelewy24 wyłącznie w sandboxie. Przy próbach App Links na nowym komputerze dopasuj odcisk certyfikatu do zainstalowanego APK. [Konfiguracja integracji](docs/deployment/render.md)
+Publiczne wdrożenie i integracje wymagają konfiguracji opisanej w instrukcji. Geokodowanie rzeczywistych adresów obsługuje API GUS lub własny Nominatim. Przelewy24 działa w trybie Sandbox po konfiguracji konta testowego. Przy próbach App Links na nowym komputerze dopasuj odcisk certyfikatu do zainstalowanego APK. [Konfiguracja integracji](docs/deployment/render.md)

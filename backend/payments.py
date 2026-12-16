@@ -3,6 +3,7 @@
 from datetime import datetime, time
 from hashlib import sha256
 from math import ceil
+from os import getenv
 from uuid import UUID, uuid4
 
 import p24
@@ -18,6 +19,17 @@ from orders import (
 from payment_settlement import settle
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
+
+DEMO_ORIGIN = "http://127.0.0.1:8000"
+DEMO_PATH = "/platnosc/demo/"
+
+
+def demo_enabled():
+    return (
+        getenv("LOCAL_DEMO_PAYMENTS") == "1"
+        and getenv("PUBLIC_BASE_URL", "").rstrip("/") == DEMO_ORIGIN
+        and getenv("SMTP_MODE") == "mailpit"
+    )
 
 
 class OrderPayment(BaseModel):
@@ -133,6 +145,7 @@ def hold_payment_points(conn, wallet, target, order, modification, now):
 
 
 def create(conn, user, body, key):
+    provider = "DEMO" if demo_enabled() else p24.PROVIDER
     order = body.order_id if isinstance(body, OrderPayment) else None
     modification = body.modification_id if isinstance(body, ChangePayment) else None
     fingerprint = sha256(body.model_dump_json().encode()).hexdigest()
@@ -165,24 +178,28 @@ def create(conn, user, body, key):
         AND provider=%s AND status IN ('PENDING','REVIEW') ORDER BY created_at DESC LIMIT 1""",
         order,
         modification,
-        p24.PROVIDER,
+        provider,
     )
     if prior:
         ident = prior[0]["id"]
     else:
         expires = hold_payment_points(conn, wallet, target, order, modification, now)
-        gateway = p24.Sandbox.configured()
         ident = uuid4()
-        session = str(ident)
-        minutes = max(1, min(99, ceil((expires - now).total_seconds() / 60)))
-        # A token is only exposed after commit. If registration times out, the unused
-        # session cannot be opened by the client and a retry can safely register afresh.
-        try:
-            url = gateway.register(session, target["amount"], target["email"], minutes)
-            status = "PENDING"
-        except p24.RejectedRegistration:
-            release_payment_points(conn, order, modification)
-            url, status = None, "FAILED"
+        status = "PENDING"
+        if provider == "DEMO":
+            session = str(uuid4())
+            url = DEMO_ORIGIN + DEMO_PATH + session
+        else:
+            session = str(ident)
+            minutes = max(1, min(99, ceil((expires - now).total_seconds() / 60)))
+            # A token is only exposed after commit. An unused registration can be retried.
+            try:
+                url = p24.Sandbox.configured().register(
+                    session, target["amount"], target["email"], minutes
+                )
+            except p24.RejectedRegistration:
+                release_payment_points(conn, order, modification)
+                url, status = None, "FAILED"
         conn.exec_driver_sql(
             """INSERT INTO payments(id,order_id,modification_id,provider,session_id,amount_grosz,
             currency,status,created_at,redirect_url) VALUES (%s,%s,%s,%s,%s,%s,'PLN',%s,%s,%s)""",
@@ -190,7 +207,7 @@ def create(conn, user, body, key):
                 ident,
                 order,
                 modification,
-                p24.PROVIDER,
+                provider,
                 session,
                 target["amount"],
                 status,
@@ -213,7 +230,7 @@ def payment_status(conn, user, ident, cancel=False):
     payment = owned(conn, user, ident)
     if (
         cancel
-        and payment["provider"] == p24.PROVIDER
+        and payment["provider"] in (p24.PROVIDER, "DEMO")
         and payment["status"] == "PENDING"
     ):
         conn.exec_driver_sql(
@@ -224,6 +241,57 @@ def payment_status(conn, user, ident, cancel=False):
         event(conn, ident, f"cancel/{ident}", "CANCEL", "CANCELLED")
         payment = owned(conn, user, ident)
     return view(payment)
+
+
+def demo_attempt(conn, token, *, confirm=None, limits=None):
+    if not demo_enabled():
+        raise missing()
+    found = rows(
+        conn,
+        """SELECT p.id,o.user_id FROM payments p
+        LEFT JOIN order_modifications m ON m.id=p.modification_id
+        JOIN orders o ON o.id=coalesce(p.order_id,m.order_id)
+        WHERE p.provider='DEMO' AND p.session_id=%s""",
+        str(token),
+    )
+    if not found:
+        raise missing()
+    user, ident = found[0]["user_id"], found[0]["id"]
+    if confirm is None:
+        return view(owned(conn, user, ident))
+    if not confirm:
+        return payment_status(conn, user, ident, cancel=True)
+    _, now = refresh_owner(conn, user)
+    payment = owned(conn, user, ident)
+    if payment["status"] != "PENDING":
+        return view(payment)
+    target = target_for(conn, user, payment["order_id"], payment["modification_id"])
+    status = settle_verified(conn, payment, target, limits, now, rejected="FAILED")
+    if status == "FAILED":
+        release_payment_points(conn, payment["order_id"], payment["modification_id"])
+    conn.exec_driver_sql(
+        """UPDATE payments SET status=%s,verified_at=%s,redirect_url=NULL WHERE id=%s""",
+        (status, now if status == "VERIFIED" else None, ident),
+    )
+    event(conn, ident, f"demo/{ident}", "VERIFY", status)
+    return view(owned(conn, user, ident))
+
+
+def settle_verified(conn, payment, target, limits, now, *, rejected):
+    try:
+        with conn.begin_nested():
+            settle(conn, payment, target, limits, now)
+            end = conn.exec_driver_sql("SELECT clock_timestamp()").scalar_one()
+            if (
+                end >= target["expires_at"]
+                or end.astimezone(WARSAW).date() != now.astimezone(WARSAW).date()
+            ):
+                raise changed()
+        return "VERIFIED"
+    except ServiceError as exc:
+        if exc.code != "QUOTE_CHANGED":
+            raise
+        return rejected
 
 
 def reconcile_return(conn, ident, actor):
@@ -328,20 +396,7 @@ def receive(database, notice, limits):
                     "REVIEW",
                 )
             return
-        try:
-            with conn.begin_nested():
-                settle(conn, payment, target, limits, now)
-                end = conn.exec_driver_sql("SELECT clock_timestamp()").scalar_one()
-                if (
-                    end >= target["expires_at"]
-                    or end.astimezone(WARSAW).date() != now.astimezone(WARSAW).date()
-                ):
-                    raise changed()
-            status = "VERIFIED"
-        except ServiceError as exc:
-            if exc.code != "QUOTE_CHANGED":
-                raise
-            status = "REVIEW"
+        status = settle_verified(conn, payment, target, limits, now, rejected="REVIEW")
         conn.exec_driver_sql(
             """UPDATE payments SET status=%s,provider_transaction_id=%s,verified_at=%s,
             redirect_url=NULL WHERE id=%s""",

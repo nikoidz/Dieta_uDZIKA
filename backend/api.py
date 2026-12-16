@@ -5,7 +5,7 @@ import os
 import re
 from contextlib import asynccontextmanager
 from datetime import date as CalendarDate
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import addresses
@@ -443,6 +443,69 @@ def payment_return():
         <p>Możesz też zamknąć przeglądarkę i otworzyć potwierdzenie zamówienia na ekranie Start.</p></main></html>""",
         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
+
+
+def demo_payment_page(payment, token):
+    status = payment["status"]
+    grosz = payment["amount_grosz"]
+    amount = f"{grosz // 100},{grosz % 100:02d} zł"
+    if status == "PENDING":
+        content = f"""<form method="post">
+            <button formaction="{payments.DEMO_PATH}{token}/potwierdz">Potwierdź płatność testową</button>
+            <button formaction="{payments.DEMO_PATH}{token}/anuluj">Anuluj próbę</button>
+            </form>"""
+    else:
+        message = {
+            "VERIFIED": "Symulacja zakończyła się powodzeniem.",
+            "CANCELLED": "Anulowano próbę testową.",
+            "EXPIRED": "Upłynął termin płatności testowej.",
+        }.get(status, "Płatność testowa nie została rozliczona.")
+        content = f"""<h2>{message}</h2>
+        <p><a href="dietaudzika-demo://powrot">Wróć do aplikacji</a></p>
+        <p>Możesz też zamknąć kartę i wrócić do otwartego zamówienia.</p>"""
+    return HTMLResponse(
+        f"""<!doctype html><html lang="pl"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Płatność testowa – Dieta Udzika</title>
+        <style>
+        body {{ margin: 0; background: #f7f4ec; color: #202a23; font: 1.1rem system-ui; }}
+        main {{ max-width: 32rem; margin: 8vh auto; padding: 1.5rem; }}
+        button {{ display: block; width: 100%; padding: 1rem; margin: .75rem 0;
+                   border: 0; border-radius: .75rem; background: #294b36; color: white; font: inherit; }}
+        button + button {{ background: #e5e9dd; color: #202a23; }}
+        a {{ color: #294b36; font-weight: bold; }}
+        </style>
+        <main><p>Dieta Udzika · tryb demonstracyjny</p><h1>Płatność testowa</h1>
+        <p>To lokalna symulacja. Żadne środki nie zostaną pobrane.</p>
+        <p>Kwota testowa <strong>{amount}</strong></p>{content}</main></html>""",
+        headers={
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": (
+                "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+                "frame-ancestors 'none'; base-uri 'none'"
+            ),
+        },
+    )
+
+
+@app.get(payments.DEMO_PATH + "{token}", include_in_schema=False)
+def view_demo_payment(token: UUID, conn: Database):
+    return demo_payment_page(payments.demo_attempt(conn, token), token)
+
+
+@app.post(payments.DEMO_PATH + "{token}/{action}", include_in_schema=False)
+def finish_demo_payment(
+    token: UUID, action: Literal["potwierdz", "anuluj"], request: Request
+):
+    with request.app.state.database.begin() as conn:
+        payment = payments.demo_attempt(
+            conn,
+            token,
+            confirm=action == "potwierdz",
+            limits=request.app.state.delivery_limits,
+        )
+    return demo_payment_page(payment, token)
 
 
 @app.post(PREFIX + "/payments/create", status_code=201)

@@ -1,5 +1,6 @@
 package pl.dietaudzika.app
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
@@ -15,6 +16,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import pl.dietaudzika.app.core.formattedPrice
+import pl.dietaudzika.app.core.warsawToday
+import pl.dietaudzika.app.presentation.dateLabel
 
 class LocalApiAcceptanceTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
@@ -55,9 +58,45 @@ class LocalApiAcceptanceTest {
     }
 
     private fun login(email: String, password: String) {
-        awaitText("Adres e-mail").performTextReplacement(email)
-        awaitText("Hasło").performTextInput(password)
+        val emailField = hasText("Adres e-mail") and hasSetTextAction()
+        val passwordField = hasText("Hasło") and hasSetTextAction()
+        ui.waitUntil(20_000) {
+            ui.onAllNodes(emailField and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(emailField).performTextReplacement(email)
+        ui.onNode(passwordField).performTextInput(password)
         tap("Zaloguj się")
+    }
+
+    private fun completeDemoPayment() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun find(node: AccessibilityNodeInfo?, text: String): AccessibilityNodeInfo? {
+            if (node == null) return null
+            if (node.text?.toString() == text || node.contentDescription?.toString() == text) return node
+            return (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), text) }
+        }
+        fun element(text: String): AccessibilityNodeInfo {
+            ui.waitUntil(20_000) { find(automation.rootInActiveWindow, text) != null }
+            return checkNotNull(find(automation.rootInActiveWindow, text))
+        }
+        fun tapWeb(text: String) {
+            val bounds = Rect()
+            element(text).getBoundsInScreen(bounds)
+            check(!bounds.isEmpty) { "Element poza ekranem: $text" }
+            val input = automation.executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}")
+            ParcelFileDescriptor.AutoCloseInputStream(input).use { it.readBytes() }
+        }
+        tap("Przejdź do płatności")
+        try {
+            tapWeb("Potwierdź płatność testową")
+            element("Symulacja zakończyła się powodzeniem.")
+            tapWeb("Wróć do aplikacji")
+        } catch (failure: ComposeTimeoutException) {
+            val screenshot = automation.executeShellCommand("screencap -p /data/local/tmp/dieta-platnosc.png")
+            ParcelFileDescriptor.AutoCloseInputStream(screenshot).use { it.readBytes() }
+            throw failure
+        }
+        awaitText("Dieta jest aktywna.").assertExists()
     }
 
     private fun selectTheme(theme: String) {
@@ -65,6 +104,53 @@ class LocalApiAcceptanceTest {
         ui.waitUntil(10_000) {
             ui.onAllNodes(hasText(theme) and (isSelected() or isOn())).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    private fun checkDeliveryAddresses(gus: Boolean) {
+        fun fill(field: String, value: String) {
+            awaitText(field).performScrollTo().performTextReplacement(value)
+        }
+        fun enterAddress(label: String, city: String, postal: String, street: String, number: String) {
+            tap("Dodaj adres")
+            fill("Nazwa adresu", label)
+            fill("Miejscowość", city)
+            fill("Kod pocztowy (00-000)", postal)
+            fill("Ulica (jeśli występuje)", street)
+            fill("Numer budynku", number)
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+        }
+        tap("Adresy dostawy")
+        val nearPostal = if (gus) "00-110" else "00-001"
+        val nearStreet = if (gus) "Plac Defilad" else "Testowa"
+        val building = if (gus) "1" else "2"
+        enterAddress("Adres testowy", "Warszawa", nearPostal, nearStreet, building)
+        tap("Sprawdź zasięg")
+        awaitText("Dostarczamy pod ten adres.").performScrollTo().assertIsDisplayed()
+        tap("Zapisz adres")
+        awaitText("Adres został zapisany.").assertExists()
+        awaitText("Adres testowy").performScrollTo().assertIsDisplayed()
+        if (gus) {
+            tap("Ustaw jako domyślny")
+            awaitText("Adres testowy · domyślny").performScrollTo().assertIsDisplayed()
+        }
+
+        enterAddress("Poza zasięgiem", "Suwałki", "16-400", if (gus) "Adama Mickiewicza" else "Testowa", building)
+        tap("Sprawdź zasięg")
+        awaitText("Adres jest poza promieniem dostaw 50 km.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Zapisz adres").assertIsNotEnabled()
+
+        fill("Numer budynku", if (gus) "9999" else "9")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        // API wpuszcza jedno zapytanie do geokodera na sekundę.
+        android.os.SystemClock.sleep(1050)
+        tap("Zapisz adres")
+        val expected = if (gus) "Nie udało się jednoznacznie odnaleźć budynku."
+            else "Weryfikacja adresu jest chwilowo niedostępna."
+        awaitText(expected, substring = true)
+            .performScrollTo().assertIsDisplayed()
+        tap("Anuluj")
+        ui.onNodeWithText("Poza zasięgiem").assertDoesNotExist()
+        tap("Wróć")
     }
 
     private fun checkAccountForms() {
@@ -208,7 +294,9 @@ class LocalApiAcceptanceTest {
     }
 
     @Test fun customerHistoryAndAdminDashboardFromLocalApi() {
-        val password = InstrumentationRegistry.getArguments().getString("acceptancePassword")
+        val arguments = InstrumentationRegistry.getArguments()
+        val password = arguments.getString("acceptancePassword")
+        val addresses = arguments.getString("addresses")
         assumeTrue("Wymaga lokalnej bazy odbiorowej z kontem pokazowym i administratorem", !password.isNullOrEmpty())
         check(ui.activity.getString(R.string.api_origin) == "http://10.0.2.2:8000")
         if (android.os.Build.VERSION.SDK_INT >= 37) {
@@ -221,6 +309,12 @@ class LocalApiAcceptanceTest {
         checkAccountForms()
         login("pokaz@dietaudzika.test", requireNotNull(password))
         awaitText("Witaj, Ola!").assertExists()
+        if (addresses == "GUS") {
+            ui.onNodeWithText("Profil").performClick()
+            checkDeliveryAddresses(gus = true)
+            ui.onNodeWithText("Start").performClick()
+            awaitText("Witaj, Ola!").assertExists()
+        }
         if (visualTheme != null) {
             ui.onNodeWithText("Profil").performClick()
             selectTheme(requireNotNull(visualTheme))
@@ -257,7 +351,18 @@ class LocalApiAcceptanceTest {
         awaitText("Liczba dni").performTextReplacement("1")
         tap("Oblicz cenę")
         tap("Wybierz terminy dostaw")
-        tap("Dobierz kolejne dni")
+        if (addresses == "GUS") {
+            val date = warsawToday().plusMonths(1).withDayOfMonth(12)
+            val day = hasContentDescription("${dateLabel(date)}, dostępny")
+            tap("Następny")
+            ui.waitUntil(20_000) { ui.onAllNodes(day).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNode(day).performScrollTo().performClick().assertIsSelected()
+            tap("Poprzedni")
+            tap("Następny")
+            ui.waitUntil(20_000) { ui.onAllNodes(day and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        } else {
+            tap("Dobierz kolejne dni")
+        }
         if (visualTheme != null) {
             awaitText("Cena za 1 dzień").assertExists()
             awaitText("1 z 1").assertExists()
@@ -266,6 +371,9 @@ class LocalApiAcceptanceTest {
         }
         capture("terminy")
         tap("Wybierz adres dostawy")
+        if (addresses == "GUS") {
+            awaitText("Plac Defilad 1", substring = true).assertExists()
+        }
         tap("Pobierz wycenę dostaw")
         if (renewalCode != null) {
             awaitText("Zastosowano rabat za przedłużenie (10%)").assertExists()
@@ -280,12 +388,19 @@ class LocalApiAcceptanceTest {
             awaitText("Użyj maksimum").performScrollTo().assertIsDisplayed()
         }
         capture("limit-punktow")
-        tap("Użyj maksimum")
-        tap("Przelicz wycenę")
-        if (visualTheme != null) awaitText("Zamawiam za punkty").performScrollTo()
-        capture("podsumowanie")
-        tap("Zamawiam za punkty")
-        awaitText("Zamówienie przyjęte").assertExists()
+        if (InstrumentationRegistry.getArguments().getString("demoPayment") == "1") {
+            tap("Bez punktów")
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            tap("Potwierdź zamówienie")
+            completeDemoPayment()
+        } else {
+            tap("Użyj maksimum")
+            tap("Przelicz wycenę")
+            if (visualTheme != null) awaitText("Zamawiam za punkty").performScrollTo()
+            capture("podsumowanie")
+            tap("Zamawiam za punkty")
+            awaitText("Zamówienie przyjęte").assertExists()
+        }
         tap("Zakończ i wróć na start")
         if (renewalCode != null) {
             ui.onNodeWithText("Punkty").performClick()
@@ -298,6 +413,9 @@ class LocalApiAcceptanceTest {
             ui.onNodeWithContentDescription("Wstecz").performClick()
         }
         ui.onNodeWithText("Profil").performClick()
+        if (addresses == "1") {
+            checkDeliveryAddresses(gus = false)
+        }
         selectTheme("Nocny")
         selectTheme("Dzienny")
         if (visualTheme == "Nocny") selectTheme("Nocny")

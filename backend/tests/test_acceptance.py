@@ -581,6 +581,131 @@ def test_region_radius_boundary(database, monkeypatch, distance, allowed):
     assert region["deliverable"] is allowed
 
 
+def test_local_demo_geocoder_can_edit_presentation_address(
+    client, presentation, monkeypatch
+):
+    client.headers["Authorization"] = "Bearer " + issue_access(PRESENTATION.user)
+    monkeypatch.delenv("GEOCODER_SEARCH_URL", raising=False)
+    monkeypatch.delenv("GEOCODER_GUS_ENABLED", raising=False)
+    monkeypatch.setenv("LOCAL_DEMO_GEOCODER", "1")
+    monkeypatch.setenv("SMTP_MODE", "mailpit")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000")
+    base = API + "/addresses"
+    saved_address = base + "/" + str(PRESENTATION.address)
+    form = {
+        "label": "Adres pokazowy",
+        "city": "Warszawa",
+        "postal_code": "00-001",
+        "street": "Kuby",
+        "building": "1",
+    }
+
+    check = client.post(base + "/validate", json=form)
+    assert check.status_code == 200 and check.json()["deliverable"]
+    edited = client.put(saved_address, json=form)
+    assert edited.status_code == 200 and edited.json()["address"] == form
+
+    unknown = client.put(saved_address, json={**form, "building": "999"})
+    assert unknown.status_code == 422 and unknown.json()["code"] == "ADDRESS_NOT_FOUND"
+    outside = client.put(
+        saved_address,
+        json={
+            **form,
+            "city": "Suwałki",
+            "postal_code": "16-400",
+            "street": "Testowa",
+            "building": "2",
+        },
+    )
+    assert (
+        outside.status_code == 422 and outside.json()["code"] == "ADDRESS_OUT_OF_RANGE"
+    )
+    assert client.get(base).json()["items"][0]["address"] == form
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.example.test")
+    disabled = client.post(base + "/validate", json=form)
+    assert (
+        disabled.status_code == 503
+        and disabled.json()["code"] == "GEOCODER_UNAVAILABLE"
+    )
+
+
+def test_gus_geocoder_requires_matching_building_and_reuses_result(
+    client, database, presentation, monkeypatch
+):
+    client.headers["Authorization"] = "Bearer " + issue_access(PRESENTATION.user)
+    monkeypatch.delenv("GEOCODER_SEARCH_URL", raising=False)
+    monkeypatch.delenv("LOCAL_DEMO_GEOCODER", raising=False)
+    monkeypatch.setenv("GEOCODER_GUS_ENABLED", "1")
+    form = {
+        "label": "Budynek publiczny",
+        "city": "Warszawa",
+        "postal_code": "00-110",
+        "street": "Plac Defilad",
+        "building": "1",
+        "apartment": "123",
+        "instructions": "Wskazówka testowa",
+    }
+    calls = []
+
+    def provider(method, endpoint, **kwargs):
+        assert (method, endpoint) == ("POST", geocoding.GUS_ENDPOINT)
+        place = kwargs["body"]["reqs"][0]
+        assert set(place) == {
+            "miejsc_nazwa",
+            "ul_pelna",
+            "pkt_numer",
+            "pkt_kodPocztowy",
+        }
+        assert kwargs["body"]["useExtServiceIfNotFound"] is False
+        assert kwargs["body"]["epsg"] == 4326
+        calls.append(place)
+        if place["pkt_numer"] == "9999":
+            return [{"source": "FTS", "relevance": 0.0}]
+        return [
+            {
+                "source": "FTS",
+                "single": {
+                    **place,
+                    "pkt_kodPocztowy": "00-110",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [21.006775298, 52.231915198],
+                    },
+                },
+            }
+        ]
+
+    monkeypatch.setattr(geocoding, "request_json", provider)
+    base = API + "/addresses"
+    checked = client.post(base + "/validate", json=form)
+    assert checked.status_code == 200 and checked.json()["deliverable"]
+    saved = client.post(base, json=form)
+    assert saved.status_code == 201 and saved.json()["address"] == form
+    assert len(calls) == 1
+    with database.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE auth_rate_limits SET expires_at=now() WHERE bucket LIKE 'gus:%%'"
+        )
+    rejected = client.post(base, json={**form, "postal_code": "00-901"})
+    assert (
+        rejected.status_code == 422 and rejected.json()["code"] == "ADDRESS_NOT_FOUND"
+    )
+    assert len(calls) == 2
+    with database.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE auth_rate_limits SET expires_at=now() WHERE bucket LIKE 'gus:%%'"
+        )
+    not_found = client.post(base, json={**form, "building": "9999"})
+    assert (
+        not_found.status_code == 422 and not_found.json()["code"] == "ADDRESS_NOT_FOUND"
+    )
+    assert all(
+        item["address"]["postal_code"] != "00-901"
+        for item in client.get(base).json()["items"]
+    )
+
+
 def test_kitchen_egg_pieces_after_cancellation(client, database, presentation):
     with database.begin() as conn:
         days = conn.exec_driver_sql("""SELECT d.id,d.status,d.delivery_date FROM order_days d

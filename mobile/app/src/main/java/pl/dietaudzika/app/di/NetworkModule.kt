@@ -12,6 +12,7 @@ import dagger.hilt.components.SingletonComponent
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import pl.dietaudzika.app.R
 import pl.dietaudzika.app.data.CatalogApi
@@ -45,6 +46,12 @@ internal abstract class NetworkModule {
                 .followRedirects(false)
                 .followSslRedirects(false)
                 .retryOnConnectionFailure(false)
+                .apply {
+                    if (origin == "http://10.0.2.2:8000") {
+                        // Proxy emulatora może utrzymać gniazdo po zamknięciu go przez lokalne API.
+                        connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+                    }
+                }
                 .addInterceptor { chain ->
                     val request = chain.request()
                     if (origin.isBlank() || !request.url.toString().startsWith(base)) {

@@ -106,5 +106,5 @@ internal fun HelpScreen(dark: Boolean) {
     SectionTitle("Co stanie się z punktami?")
     Text("W zakładce Punkty sprawdzisz dostępne saldo, rezerwacje i daty ważności. Punkty przywrócone po anulowaniu zachowują swój pierwotny termin.")
     SectionTitle("O aplikacji")
-    Text("Dieta Udzika to projekt akademicki. Korzysta z płatności testowych Przelewy24 Sandbox. Dane żywieniowe służą do demonstracji. Używaj fikcyjnych danych.")
+    Text("Dieta Udzika to projekt akademicki. Na ekranie płatności zobaczysz informację o trybie testowym. Podczas pokazu używaj fikcyjnych danych.")
 }

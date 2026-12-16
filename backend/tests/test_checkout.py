@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from threading import Barrier
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import p24
@@ -74,6 +75,98 @@ def grant(database, buyer, amount, days):
             (lot, amount, str(lot)),
         )
     return lot
+
+
+@pytest.mark.parametrize("modification", [False, True])
+def test_local_demo_payment_in_browser(
+    client, database, buyer, monkeypatch, modification
+):
+    monkeypatch.setenv("LOCAL_DEMO_PAYMENTS", "1")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000")
+    monkeypatch.setenv("SMTP_MODE", "mailpit")
+
+    def unexpected_operator_request(*args, **kwargs):
+        pytest.fail("Lokalna płatność wywołała Przelewy24.")
+
+    monkeypatch.setattr(p24, "request_json", unexpected_operator_request)
+    if modification:
+        grant(database, buyer, 6500, 30)
+    purchase = confirm(
+        client, quote(client, buyer, units=6500 if modification else 0), uuid4()
+    ).json()
+    root = ORDERS + "/" + purchase["id"]
+    if modification:
+        (day,) = client.get(root + "/days").json()["items"]
+        path = root + "/days/" + day["id"]
+        change = client.post(
+            path + "/modification-quote",
+            json={"kind": "CHANGE_CALORIES", "kcal": 2250, "version": day["version"]},
+        ).json()
+        assert (
+            client.post(
+                path + "/modify",
+                json={"quote_id": change["id"]},
+                headers={"Idempotency-Key": str(uuid4())},
+            ).json()["state"]
+            == "PENDING_PAYMENT"
+        )
+        subject = {"modification_id": change["id"]}
+    else:
+        assert purchase["status"] == "PENDING_PAYMENT"
+        subject = {"order_id": purchase["id"]}
+
+    def attempt():
+        result = client.post(
+            "/api/v1/payments/create",
+            json=subject,
+            headers={"Idempotency-Key": str(uuid4())},
+        )
+        assert result.status_code == 201
+        payment = result.json()
+        return payment, urlsplit(payment["redirect_url"]).path
+
+    payment, page = attempt()
+    assert payment["id"] not in page
+    status_url = "/api/v1/payments/" + payment["id"] + "/status"
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.example.invalid")
+    assert client.post(page + "/potwierdz").status_code == 404
+    monkeypatch.setenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000")
+    assert "To lokalna symulacja" in client.get(page).text
+    assert client.get(status_url).json()["status"] == "PENDING"
+    assert "Anulowano próbę testową" in client.post(page + "/anuluj").text
+    assert client.get(status_url).json()["status"] == "CANCELLED"
+    assert "Anulowano próbę testową" in client.post(page + "/potwierdz").text
+    retry, page = attempt()
+    assert retry["id"] != payment["id"]
+    for _ in range(2):
+        assert (
+            "Symulacja zakończyła się powodzeniem"
+            in client.post(page + "/potwierdz").text
+        )
+    assert (
+        client.get("/api/v1/payments/" + retry["id"] + "/status").json()["status"]
+        == "VERIFIED"
+    )
+    if modification:
+        changed = client.get(path).json()
+        assert changed["day"]["kcal"] == 2250
+        assert changed["day"]["version"] == day["version"] + 1
+    else:
+        assert client.get(root).json()["status"] == "ACTIVE"
+    with database.connect() as conn:
+        assert (
+            conn.exec_driver_sql(
+                "SELECT provider FROM payments WHERE id=%s", (retry["id"],)
+            ).scalar_one()
+            == "DEMO"
+        )
+        assert (
+            conn.exec_driver_sql(
+                "SELECT count(*) FROM payment_events WHERE payment_id=%s AND kind='VERIFY'",
+                (retry["id"],),
+            ).scalar_one()
+            == 1
+        )
 
 
 def test_equal_expiry_reservation_and_worker_replay(client, database, buyer):

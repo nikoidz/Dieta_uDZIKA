@@ -58,4 +58,12 @@ Każde polecenie działa tylko na koncie pokazowym i korzysta z czasu bazy. Nie 
 
 ## Gdy integracja jest niedostępna
 
-Bez geokodera albo sandboxa pokaż istniejące zamówienie POKAZ-PLAN, jego opłacone porcje, zwrot oraz raport kuchni. Wskaż pominięte operacje i warunek ich odbioru. Nie przedstawiaj importu jako zakupu przez P24. Jeśli zdalny backend nie działa, pokaż [konfigurację wdrożenia](deployment/render.md) i lokalne API. Przy braku wiadomości sprawdź stan workera, datę ostatniej zaplanowanej dostawy i poprzednie wysyłki. Nie zmieniaj reguł biznesowych na potrzeby demonstracji.
+### Lokalna symulacja płatności
+
+Na emulatorze można pokazać zakup i dopłatę na lokalnej stronie płatności bez konta operatora. Dopisz `LOCAL_DEMO_PAYMENTS=1` do lokalnego `.env` i wykonaj `docker compose up -d --build --wait`. Symulator działa przy lokalnym `PUBLIC_BASE_URL=http://127.0.0.1:8000` i poczcie kierowanej do Mailpit. Użyj APK debug z lokalnym adresem API.
+
+Użyj fikcyjnego konta i zapisanego adresu pokazowego. W zamówieniu zostaw część kwoty do opłacenia, a w potwierdzeniu wybierz **Przejdź do płatności**. W osobnym oknie wybierz **Potwierdź płatność testową** albo **Anuluj próbę**, a potem **Wróć do aplikacji**. Aplikacja odczyta wynik z lokalnego API. Rozliczenie używa istniejących reguł zamówienia i zapisuje próbę w PostgreSQL jako `DEMO`. Cały przebieg odbywa się lokalnie i bez pobierania środków.
+
+### Pozostałe integracje
+
+Bez geokodera skorzystaj z zapisanego adresu pokazowego. Bez konta Przelewy24 pokaż lokalną płatność testową. Zamówienie POKAZ-PLAN pozwala pokazać opłacone porcje, zwrot i raport kuchni na wczytanych danych. Jeśli zdalny backend nie działa, pokaż [konfigurację wdrożenia](deployment/render.md) i lokalne API. Przy braku wiadomości sprawdź stan workera, datę ostatniej zaplanowanej dostawy i poprzednie wysyłki.

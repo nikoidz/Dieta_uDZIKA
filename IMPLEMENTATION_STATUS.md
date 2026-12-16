@@ -1,3 +1,43 @@
+# Stan na 16 grudnia 2026
+
+## Regresja i rzeczywiste adresy GUS
+
+Zaliczono 59 testów backendu z PostgreSQL i Mailpit. Pokrycie wyniosło 83,88%, a audyt 102 par operacja i status HTTP nie wykazał rozbieżności odpowiedzi z OpenAPI. Scenariusze Androida objęły zestaw podstawowy, zmiany grupowe wraz z CSV, przedłużenie, płatność demonstracyjną z książką adresową i strony linków pocztowych. [Wyniki i polecenia](docs/testy.md)
+
+Dodano integrację z GUS i włączono ją w lokalnym Compose. Kontener zweryfikował dwa publiczne adresy i odrzucił błędny kod pocztowy. Dla budynku w Warszawie obliczono 0,42 km do najbliższego regionu. Dla urzędu w Suwałkach obliczono 108,48 km do Białegostoku, więc dostawa jest niedostępna. Na emulatorze zapisano poprawny adres, ustawiono go jako domyślny i potwierdzono wybór przy zakupie po ręcznym wskazaniu dostawy z następnego miesiąca. Zakres obejmował także nieistniejący numer budynku oraz zachowanie zaznaczenia między miesiącami. [Konfiguracja](docs/api/uruchomienie.md#adresy-i-zasięg-dostaw) · [Raport testu](reports/regresja-gus-final/index.html)
+
+Powtórzono oba motywy przy tekście 150% oraz test dostępu do lokalnego API po bezczynności. Zaliczono 17 testów JVM, zbudowano APK debug i niepodpisany release. Lint zgłosił 0 błędów i 32 ostrzeżenia. Publiczne wdrożenie wymaga dostępu do hostingu oraz konfiguracji usług zewnętrznych. [Raport odbioru](docs/raport-koncowy.md)
+
+## Edycja adresu w działającym pokazie
+
+Lokalne API bez ustawionego Nominatim zwracało błąd niedostępności przy edycji adresu. Włączono opcjonalną obsługę kilku fikcyjnych adresów pokazowych z zapisanymi współrzędnymi. Na działającym Compose sprawdzono adres Kuby 1, 00-001 Warszawa bez zapisywania go na koncie. Zaliczono 58 testów backendu, w tym zapis edycji w osobnej bazie, odmowę dla nieznanego budynku i granicę zasięgu. Nowe APK przy nieznanym adresie pokazuje przykłady obsługiwane w tym trybie. Testy JVM i kompilacja APK debug zakończyły się poprawnie. [Przykłady adresów](docs/api/uruchomienie.md#adresy-i-zasięg-dostaw)
+
+## Połączenia po bezczynności i opisy płatności
+
+Na emulatorze z backendem Compose odtworzono błąd `unexpected end of stream` po ośmiu sekundach bezczynności. Lokalny klient otwiera teraz nowe połączenie zamiast pobierać z puli gniazdo zamknięte przez API. Test przed zmianą zakończył się błędem, a po zmianie zaliczył trzy odczyty bez ręcznego ponowienia. [Instrukcja testu](docs/testy.md)
+
+Podsumowanie zamówienia i przycisk przejścia do płatności mają krótsze opisy. Lokalna strona potwierdzenia nadal informuje o symulacji i braku obciążenia. Po zmianie powtórzono pełny zakup testowy w Androidzie i potwierdzono aktywację zamówienia oraz zapis `DEMO/VERIFIED` w PostgreSQL. [Scenariusz pokazu](docs/prezentacja.md#lokalna-symulacja-płatności)
+
+## Czarny ekran na emulatorze Pixel 7
+
+Na Pixelu 7 API 37.2 odtworzono czarny ekran przy zimnym starcie z domyślną grafiką emulatora. Android widział elementy ekranu powitalnego i proces aplikacji działał. Zapisano programowe renderowanie SwiftShader i zimny start w lokalnym profilu tego Pixela. Android Studio uruchomiło urządzenie w panelu Running Devices, log emulatora potwierdził SwiftShader, a kliknięcie Run wyświetliło ekran powitalny w tym panelu. Pakiety `com.example.cookbook` i `com.example.cookbook.cloud` pozostały zainstalowane.
+
+## Lokalny odbiór linków z Mailpit
+
+Na emulatorze Androida 17 otwarto cztery linki z wiadomości Mailpit w WebView. Zweryfikowano aktywację konta, reset hasła i odmowę ponownego użycia obu linków. FastAPI przyjęło nowe hasło i odrzuciło poprzednie. Strony zmiany adresu e-mail i przedłużenia diety pokazały kody odpowiadające wiadomościom. Test `DIETA_MAIL_LINKS=1` używa jednorazowego PostgreSQL i Mailpit. Automatyczne otwieranie aplikacji przez Android App Links na publicznym HTTPS pozostaje do odbioru zewnętrznego. [Instrukcja testu](docs/testy.md)
+
+## Lokalny odbiór adresów dostawy
+
+Na emulatorze Androida 17 klient zapisał fikcyjny adres w Warszawie, pokazał blokadę zapisu dla współrzędnych ponad 50 km od najbliższego regionu i wyświetlił komunikat po HTTP 503 z geokodera. W jednorazowej bazie PostgreSQL potwierdzono, że zapisano tylko adres w zasięgu. Odbiór korzystał z lokalnego serwera HTTP o formacie Nominatim i można go powtórzyć przez `DIETA_ADDRESSES=1`. Zewnętrzny geokoder z danymi Polski wymaga osobnego odbioru. [Instrukcja testu](docs/testy.md)
+
+## Lokalna płatność demonstracyjna
+
+Dodano lokalną stronę potwierdzenia lub anulowania próby. APK debug otwiera ją w osobnym oknie i odczytuje aktualny stan po powrocie. Backend używa istniejącego rozliczenia zamówień i oznacza te płatności jako `DEMO`. Tryb jest włączony na stanowisku pokazowym przez `LOCAL_DEMO_PAYMENTS=1` przy lokalnym adresie API i Mailpit.
+
+Zaliczono 57 testów backendu na PostgreSQL i Mailpit. Sprawdzono zakup, dopłatę, anulowanie, ponowienie i pojedynczy zapis potwierdzenia. Audyt 98 par operacja i status HTTP nie wykazał rozbieżności z OpenAPI. [Scenariusz pokazu](docs/prezentacja.md#lokalna-symulacja-płatności)
+
+Na emulatorze Androida 17 potwierdzono płatność testową 49,00 zł i powrót do aktywnego zamówienia. W osobnej bazie odbiorowej sprawdzono zamówienie `ACTIVE` i jeden zapis płatności `DEMO` w stanie `VERIFIED`. [Instrukcja powtórzenia](docs/testy.md)
+
 # Stan na nowym stanowisku — 15 grudnia 2026
 
 ## Pierwsze uruchomienie lokalne

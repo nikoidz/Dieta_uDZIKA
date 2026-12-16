@@ -12,7 +12,8 @@ import pl.dietaudzika.app.domain.*
 
 private fun addressError(e: Exception) = when ((e as? AccountError)?.code) {
     "GEOCODER_UNAVAILABLE" -> "Weryfikacja adresu jest chwilowo niedostępna. Spróbuj ponownie później."
-    "ADDRESS_NOT_FOUND" -> "Nie udało się jednoznacznie odnaleźć budynku. Sprawdź miejscowość, kod, ulicę i numer."
+    "ADDRESS_NOT_FOUND" -> (e as AccountError).detail?.takeIf { it.isNotBlank() }
+        ?: "Nie udało się jednoznacznie odnaleźć budynku. Sprawdź miejscowość, kod, ulicę i numer."
     "ADDRESS_OUT_OF_RANGE" -> "Adres jest poza zasięgiem dostawy."
     "GEOCODER_BUSY" -> "Geokoder jest zajęty. Spróbuj ponownie za chwilę."
     else -> accountMessage(e)

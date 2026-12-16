@@ -89,7 +89,7 @@ internal fun CheckoutReview(diet: String, kcal: Int, address: String, dates: Lis
             Text("Przy anulowaniu dostawy z co najmniej trzema pełnymi dniami wyprzedzenia zwrot jej rozliczonej wartości otrzymasz w punktach Leśnej Skarbonki.")
             val until = expiry.atZoneSameInstant(ZoneId.of("Europe/Warsaw"))
             Text("Wycena ważna do " + until.format(DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm")) + ".")
-            Primary(if (payable == 0L) "Zamawiam za punkty" else "Zamawiam z obowiązkiem zapłaty", valid && !busy) {
+            Primary(if (payable == 0L) "Zamawiam za punkty" else "Potwierdź zamówienie", valid && !busy) {
                 confirm(quote.id)
             }
         }

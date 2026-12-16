@@ -1,6 +1,24 @@
 # Testy i stan pokrycia
 
+## Regresja z weryfikacją adresów GUS
+
+| Zestaw | Wynik |
+|---|---|
+| Backend | 59 zaliczonych, 83,88% pokrycia. 102 pary operacja i status HTTP bez rozbieżności z OpenAPI. [JUnit](../reports/backend-final.xml) · [Pokrycie](../reports/coverage-final.xml) |
+| Android | 17 testów JVM. Na emulatorze zaliczono zestaw podstawowy, zmiany grupowe z eksportem CSV, przedłużenie, płatność testową z kontrolowanym geokoderem, cztery linki Mailpit i przebiegi obu motywów przy tekście 150%. |
+| Dane GUS | Zapytania z kontenera potwierdziły adresy publiczne i odrzucenie niezgodnego kodu pocztowego. Na emulatorze potwierdzono zapis adresu w zasięgu, odmowę poza 50 km, obsługę nieistniejącego budynku, wybór adresu domyślnego oraz ręczny wybór dnia z następnego miesiąca. [Raport emulatora](../reports/regresja-gus-final/index.html) |
+
 ## Odbiór na nowym stanowisku z 15 grudnia 2026 r.
+
+Tryb `DIETA_DEMO_PAYMENT=1` skryptu `mobile/acceptance/run_local.py` uruchamia zakup z lokalnym symulatorem. Test otwiera stronę płatności w osobnym oknie Androida, potwierdza ją i sprawdza aktualny stan zamówienia po powrocie. Skrypt sprawdza w osobnej bazie, czy zapis miał dostawcę `DEMO`, status `VERIFIED` i oczekiwaną kwotę testową.
+
+Tryb `DIETA_ADDRESSES=1` tego samego skryptu uruchamia lokalny serwer HTTP z odpowiedziami w formacie Nominatim. Na emulatorze sprawdza zapis fikcyjnego adresu w Warszawie, blokadę zapisu poza zasięgiem i komunikat po błędzie dostawcy. Na końcu porównuje zawartość książki adresowej w tymczasowej bazie PostgreSQL. Do uruchomienia użyj emulatora i zwolnij port 8000, zgodnie z instrukcją odbioru niżej.
+
+Tryb `DIETA_ADDRESSES=GUS` sprawdza na emulatorze rzeczywiste adresy instytucji publicznych w Warszawie i Suwałkach, błędny numer budynku oraz stan książki adresowej w osobnej bazie PostgreSQL. Podczas zakupu scenariusz przechodzi do następnego miesiąca, wybiera dzień ręcznie i sprawdza, czy zaznaczenie przetrwa przełączenie miesięcy. Test wysyła wyłącznie przykładowe dane adresowe budynków publicznych.
+
+Tryb `DIETA_MAIL_LINKS=1` uruchamia osobny test stron otwieranych z wiadomości Mailpit. Skrypt pobiera pełne linki z jednorazowej skrzynki. WebView emulatora otwiera je przez adres hosta emulatora `10.0.2.2`, zachowując ścieżkę i fragment linku. Test obejmuje aktywację konta, reset hasła i odmowę ponownego użycia obu linków oraz wyświetlenie kodów zmiany e-maila i przedłużenia. API sprawdza logowanie starym i nowym hasłem. Automatyczne przekazanie publicznego linku HTTPS do aplikacji wymaga odbioru Android App Links na docelowej domenie.
+
+Test `LocalIdleConnectionAcceptanceTest` używa działającego API Compose. Uruchom go na emulatorze z katalogu `mobile` poleceniem `.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=pl.dietaudzika.app.LocalIdleConnectionAcceptanceTest" "-Pandroid.testInstrumentationRunnerArguments.idleConnection=1"`. Sprawdza trzy kolejne zapytania do katalogu z ośmiosekundową przerwą między wywołaniami.
 
 | Zestaw | Wynik |
 |---|---|

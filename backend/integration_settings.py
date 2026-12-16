@@ -18,5 +18,6 @@ class PaymentSettings(BaseSettings):
 
 class GeocoderSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GEOCODER_", hide_input_in_errors=True)
-    search_url: str
+    search_url: str = ""
     user_agent: str = "DietaUdzika/1.0"
+    gus_enabled: bool = False

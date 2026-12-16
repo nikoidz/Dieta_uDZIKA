@@ -19,6 +19,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import kotlinx.coroutines.delay
+import pl.dietaudzika.app.R
 import pl.dietaudzika.app.core.formattedPrice
 import pl.dietaudzika.app.data.AccountSession
 import pl.dietaudzika.app.data.CheckoutRecord
@@ -77,9 +78,19 @@ internal fun SandboxPayment(targetId: String, initial: String?, due: Boolean,
         browserError = ""
         try {
             val link = URI(value)
-            require(link.scheme == "https" && link.rawAuthority == "sandbox.przelewy24.pl" &&
-                link.rawQuery == null && link.rawFragment == null && link.rawPath.matches(Regex("/trnRequest/[a-zA-Z0-9_-]+")))
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value)).addCategory(Intent.CATEGORY_BROWSABLE))
+            require(link.rawQuery == null && link.rawFragment == null)
+            val action = when {
+                link.scheme == "https" && link.rawAuthority == "sandbox.przelewy24.pl" &&
+                    link.rawPath.matches(Regex("/trnRequest/[a-zA-Z0-9_-]+")) ->
+                    Intent(Intent.ACTION_VIEW, Uri.parse(value)).addCategory(Intent.CATEGORY_BROWSABLE)
+                context.getString(R.string.api_origin) == "http://10.0.2.2:8000" &&
+                    link.scheme == "http" && link.rawAuthority == "127.0.0.1:8000" &&
+                    link.rawPath.matches(Regex("/platnosc/demo/[0-9a-f-]{36}")) ->
+                    Intent(Intent.ACTION_VIEW, Uri.parse("http://10.0.2.2:8000" + link.rawPath))
+                        .setClassName(context.packageName, "pl.dietaudzika.app.DemoPaymentActivity")
+                else -> error("Nieobsługiwany adres płatności.")
+            }
+            context.startActivity(action)
         } catch (_: android.content.ActivityNotFoundException) {
             browserError = "Brak przeglądarki do otwarcia płatności."
         } catch (_: Exception) {
@@ -99,16 +110,16 @@ internal fun SandboxPayment(targetId: String, initial: String?, due: Boolean,
             model.poll(screen, ident, value.revision)
         }
     }
-    SectionTitle("Przelewy24 Sandbox")
+    SectionTitle("Płatność")
     val shown = value.attempt?.takeIf { it.id == ident }
     if (shown != null) {
         Text(when (shown.state) {
-            "VERIFIED" -> "Operator potwierdził płatność."
+            "VERIFIED" -> "Płatność potwierdzona."
             "REVIEW" -> "Wpłata wymaga sprawdzenia przez obsługę. Wstrzymaj kolejną płatność."
             "CANCELLED" -> "Ta próba płatności została anulowana."
             "FAILED" -> "Operator odrzucił rejestrację płatności."
             "EXPIRED" -> "Minął czas na opłacenie tej próby."
-            else -> "Oczekujemy na potwierdzenie płatności od operatora."
+            else -> "Oczekujemy na potwierdzenie płatności."
         })
     }
     if (due && timedOut) {
@@ -116,12 +127,12 @@ internal fun SandboxPayment(targetId: String, initial: String?, due: Boolean,
         OutlinedButton(onClick = { currentRefresh() }) { Text("Sprawdź stan zmiany") }
     }
     if (due && !timedOut && (ident == null || shown?.state in listOf("FAILED","CANCELLED"))) {
-        Primary(if (ident == null) "Zapłać w sandboxie" else "Rozpocznij nową próbę", !busy) {
+        Primary(if (ident == null) "Przejdź do płatności" else "Rozpocznij nową próbę", !busy) {
             model.submit(screen, cancel = false)
         }
     }
     if (due && !timedOut && shown?.state == "PENDING") {
-        shown.url?.let { link -> Primary("Otwórz Przelewy24 Sandbox", !busy) { openBank(link) } }
+        shown.url?.let { link -> Primary("Otwórz płatność", !busy) { openBank(link) } }
         OutlinedButton(enabled = !busy, onClick = { model.submit(screen, cancel = true) }) { Text("Anuluj próbę płatności") }
     }
     if (busy) Text("Trwa aktualizacja płatności…")
