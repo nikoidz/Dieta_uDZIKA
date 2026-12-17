@@ -662,17 +662,18 @@ def test_gus_geocoder_requires_matching_building_and_reuses_result(
         calls.append(place)
         if place["pkt_numer"] == "9999":
             return [{"source": "FTS", "relevance": 0.0}]
+        candidate = {
+            **place,
+            "pkt_kodPocztowy": "00-110",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [21.006775298, 52.231915198],
+            },
+        }
         return [
             {
                 "source": "FTS",
-                "single": {
-                    **place,
-                    "pkt_kodPocztowy": "00-110",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinates": [21.006775298, 52.231915198],
-                    },
-                },
+                "others": [{**candidate, "pkt_numer": "10"}, candidate],
             }
         ]
 

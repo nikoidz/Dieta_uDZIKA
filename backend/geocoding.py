@@ -130,25 +130,29 @@ def gus_lookup(endpoint, form, user_agent):
         )
         if not isinstance(data, list) or len(data) != 1 or data[0]["source"] != "FTS":
             raise ValueError
-        point = data[0].get("single")
-        if point is None or (
-            normalized(point.get("miejsc_nazwa") or "") != normalized(form.city)
-            or point.get("pkt_kodPocztowy") != form.postal_code
-            or normalized(point.get("pkt_numer") or "") != normalized(form.building)
-            or street_name(point.get("ul_pelna") or "")
-            != street_name(form.street or "")
-        ):
-            raise unknown()
-        geometry = point["geometry"]
-        lon, lat = geometry["coordinates"]
-        if (
-            geometry["type"] != "Point"
-            or type(lat) not in (int, float)
-            or type(lon) not in (int, float)
-            or not (-90 <= lat <= 90 and -180 <= lon <= 180)
-        ):
-            raise ValueError
-        return lat, lon
+        result = data[0]
+        points = [result["single"]] if result.get("single") is not None else []
+        points.extend(result.get("others") or [])
+        matches = set()
+        for point in points:
+            if (
+                normalized(point.get("miejsc_nazwa") or "") != normalized(form.city)
+                or point.get("pkt_kodPocztowy") != form.postal_code
+                or normalized(point.get("pkt_numer") or "") != normalized(form.building)
+                or street_name(point.get("ul_pelna") or "")
+                != street_name(form.street or "")
+            ):
+                continue
+            geometry = point["geometry"]
+            lon, lat = geometry["coordinates"]
+            if (
+                geometry["type"] != "Point"
+                or type(lat) not in (int, float)
+                or type(lon) not in (int, float)
+                or not (-90 <= lat <= 90 and -180 <= lon <= 180)
+            ):
+                raise ValueError
+            matches.add((lat, lon))
     except (
         OSError,
         httpx.HTTPError,
@@ -159,6 +163,9 @@ def gus_lookup(endpoint, form, user_agent):
         AttributeError,
     ):
         raise offline() from None
+    if len(matches) != 1:
+        raise unknown()
+    return matches.pop()
 
 
 def coordinates(database, form):

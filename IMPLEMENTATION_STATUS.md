@@ -1,5 +1,9 @@
 # Stan na 16 grudnia 2026
 
+## Test adresów na fizycznym telefonie, 17 grudnia 2026
+
+GUS zwracał dwa trafienia dla numeru z literą, między innymi numer `20a` i sąsiedni `20`, bez osobnego wyniku `single`. Backend filtruje teraz wszystkie zwrócone punkty po miejscowości, kodzie, ulicy i numerze budynku. Oblicza zasięg, gdy zostaje jedna zgodna lokalizacja. Sprawdzono również drugi zgłoszony przypadek, w którym kod ulicy w formularzu różnił się od kodu w rejestrze GUS.
+
 ## Symulator płatności przez HTTPS
 
 Dodano opcjonalny `HOSTED_DEMO_PAYMENTS=1` dla publicznego środowiska pokazowego. Przy skonfigurowanym adresie HTTPS aplikacja otwiera stronę z kwotą, zatwierdzeniem i anulowaniem. Po zamknięciu ekranu pobiera stan z API. Próby są zapisywane jako `DEMO` i korzystają z tych samych reguł zamówienia i dopłaty. Przy ustawieniach konta Przelewy24 tryb zdalnego symulatora nie zostanie aktywowany. Zaliczono 61 testów backendu z PostgreSQL, w tym przypadki powtórnego zatwierdzenia, anulowania i braku rozliczenia przy wyłączonej konfiguracji.
