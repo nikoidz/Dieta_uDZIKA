@@ -454,11 +454,9 @@ def demo_payment_page(payment, token):
         sections = """
         <fieldset class="checkout">
             <legend>Wybierz metodę płatności</legend>
-            <input class="choice" type="radio" name="method" id="method-card">
-            <input class="choice" type="radio" name="method" id="method-blik">
             <div class="methods">
-                <label for="method-card">Karta</label>
-                <label for="method-blik">BLIK</label>
+                <label for="method-card"><input type="radio" name="method" id="method-card"> Karta</label>
+                <label for="method-blik"><input type="radio" name="method" id="method-blik"> BLIK</label>
             </div>
             <form class="card" method="post" action="$confirm" autocomplete="off">
                 <label for="demo-card">Numer karty</label>

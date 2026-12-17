@@ -18,15 +18,14 @@
     fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     legend { margin-bottom: .6rem; padding: 0; font-weight: 650; }
     .methods, .card-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-    .methods label { display: block; text-align: center; padding: .8rem; cursor: pointer;
-                     border: 1px solid #9cad9f; border-radius: .7rem; background: white; font-weight: 650; }
-    .choice { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    #method-card:checked ~ .methods label[for="method-card"],
-    #method-blik:checked ~ .methods label[for="method-blik"] { background: #294b36; border-color: #294b36; color: white; }
-    #method-card:focus-visible ~ .methods label[for="method-card"],
-    #method-blik:focus-visible ~ .methods label[for="method-blik"] { outline: 2px solid #294b36; outline-offset: 3px; }
+    .methods label { display: flex; align-items: center; justify-content: center; gap: .45rem;
+                     padding: .8rem; cursor: pointer; border: 1px solid #9cad9f;
+                     border-radius: .7rem; background: white; font-weight: 650; }
+    .methods input { width: 1rem; height: 1rem; margin: 0; accent-color: #294b36; }
+    .methods label:has(input:checked) { background: #e3ebe2; border-color: #294b36; }
+    .methods label:has(input:focus-visible) { outline: 2px solid #294b36; outline-offset: 3px; }
     .card, .blik { display: none; margin-top: 1rem; }
-    #method-card:checked ~ .card, #method-blik:checked ~ .blik { display: block; }
+    .checkout:has(#method-card:checked) .card, .checkout:has(#method-blik:checked) .blik { display: block; }
     form label { display: block; font-size: .9rem; font-weight: 600; }
     form input { width: 100%; margin: .25rem 0 .75rem; border: 1px solid #9cad9f; border-radius: .6rem;
                  padding: .7rem; background: white; color: inherit; font: inherit; }
