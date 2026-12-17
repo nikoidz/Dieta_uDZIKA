@@ -2,7 +2,7 @@
 
 ## Wybór metody w symulatorze płatności, 17 grudnia 2026
 
-Ekran płatności umożliwia wybór karty albo BLIK. Sprawdza w przeglądarce długość i zapis fikcyjnych danych. Pola karty i kodu BLIK nie należą do danych przesyłanych przez formularz. Symulator zachowuje zatwierdzenie, anulowanie, kwotę i powrót do aplikacji. Zmieniono stronę serwera, więc aktualny APK pokazuje nowy formularz bez wymiany pliku instalacyjnego.
+Ekran płatności umożliwia wybór karty albo BLIK. Sprawdza w przeglądarce długość i zapis fikcyjnych danych. Pola karty i kodu BLIK nie należą do danych przesyłanych przez formularz. Ekran pokazuje krótką informację o fikcyjnych danych i braku obciążenia. Symulator zachowuje zatwierdzenie, anulowanie, kwotę i powrót do aplikacji. Zmieniono stronę serwera, więc aktualny APK pokazuje nowy formularz bez wymiany pliku instalacyjnego.
 
 ## Promień 20 km i sprawdzanie lokalizacji bez numeru budynku, 17 grudnia 2026
 

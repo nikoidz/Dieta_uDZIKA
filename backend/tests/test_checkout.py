@@ -142,10 +142,8 @@ def test_demo_payment_in_browser(
             sandbox.setenv("P24_MERCHANT_ID", "1")
             assert client.post(page + "/potwierdz").status_code == 404
     preview = client.get(page).text
-    assert (
-        "Tryb demonstracyjny" in preview
-        and "Żadne środki nie zostaną pobrane" in preview
-    )
+    assert "Tryb demonstracyjny" not in preview
+    assert "Użyj fikcyjnych danych. Kwota nie zostanie pobrana." in preview
     assert "Numer karty" in preview and "Podaj kod BLIK" in preview
     # Jedyną nazwaną kontrolką jest wybór metody poza oboma formularzami.
     assert re.findall(r'<input[^>]*\bname="([^"]+)"', preview) == ["method", "method"]
