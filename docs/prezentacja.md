@@ -5,7 +5,7 @@ Proponowany czas to 15–20 minut po przygotowaniu środowiska. Główne pytanie
 ## Przygotowanie przed zajęciami
 
 1. Skorzystaj z [instrukcji głównej](../README.md). Otwórz Android Studio z folderem `mobile`, [Mailpit](http://127.0.0.1:8025), [Swagger UI](http://127.0.0.1:8000/docs) i DBeaver z [zapytaniami](database/raporty.sql). Używaj fikcyjnych danych. Nie pokazuj tokenów, haseł ani pliku środowiska.
-2. Przygotuj zweryfikowany przez własny geokoder adres w mieście referencyjnym oraz drugi, oddalony od wszystkich centrów o ponad 50 km. Pełny zakup wymaga publicznego HTTPS kierującego powiadomienia do tego samego API, konta P24 Sandbox i skonfigurowanego geokodera. Przy zdalnej bazie korzystaj z jej własnej skrzynki i kont. Lokalny Mailpit nie odbierze automatycznie poczty z Render.
+2. Przygotuj zweryfikowany przez własny geokoder adres w mieście referencyjnym oraz drugi, oddalony od wszystkich centrów o ponad 20 km. Pełny zakup wymaga publicznego HTTPS kierującego powiadomienia do tego samego API, konta P24 Sandbox i skonfigurowanego geokodera. Przy zdalnej bazie korzystaj z jej własnej skrzynki i kont. Lokalny Mailpit nie odbierze automatycznie poczty z Render.
 3. Na lokalnej bazie pokazowej wykonaj import w dniu pokazu. Powtórzenie nie przesuwa dat. Ustaw hasło [konta pokazowego](database/uruchomienie.md#konto-pokazowe-w-androidzie) i oddzielnie przygotuj administratora. Zachowaj wiadomość o przedłużeniu.
 
 ```powershell

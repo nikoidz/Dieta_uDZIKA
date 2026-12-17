@@ -26,31 +26,38 @@ from renewals import enqueue_due
 API = "/api/v1"
 
 
-def test_gus_recognizes_village_repeated_as_street(monkeypatch):
+def test_gus_can_fall_back_to_searching_by_locality(monkeypatch):
     form = addresses.AddressInput(
         label="Dom",
         city="Radzieszyn",
         postal_code="56-420",
-        street="Radzieszyn",
-        building="13",
+        street="Droga polna",
+        building="9999",
     )
+    calls = []
 
     def provider(method, endpoint, **kwargs):
-        (query,) = kwargs["body"]["reqs"]
-        assert "ul_pelna" not in query
-        return [
-            {
-                "source": "FTS",
-                "single": {
-                    **query,
-                    "ul_pelna": "",
+        query = kwargs["params"]
+        assert set(query) == {"q", "idx", "cnt"}
+        calls.append(query["q"])
+        features = (
+            []
+            if query["q"] == "56-420"
+            else [
+                {
+                    "properties": {
+                        "miejsc_nazwa": "Radzieszyn",
+                        "pkt_kodPocztowy": "56-420",
+                    },
                     "geometry": {"type": "Point", "coordinates": [17.51, 51.05]},
-                },
-            }
-        ]
+                }
+            ]
+        )
+        return {"type": "FeatureCollection", "features": features}
 
     monkeypatch.setattr(geocoding, "request_json", provider)
     assert geocoding.gus_lookup(geocoding.GUS_ENDPOINT, form, None) == (51.05, 17.51)
+    assert calls == ["56-420", "Radzieszyn"]
 
 
 @pytest.fixture
@@ -598,7 +605,7 @@ def test_geocoder_address_saved_using_cached_match(
 
 
 @pytest.mark.parametrize(
-    ("distance", "allowed"), [(0, True), (50, True), (50.001, False)]
+    ("distance", "allowed"), [(0, True), (20, True), (20.001, False)]
 )
 def test_region_radius_boundary(database, monkeypatch, distance, allowed):
     # Dokładna wartość na granicy nie zależy od zaokrąglenia współrzędnych wejściowych.
@@ -632,7 +639,7 @@ def test_local_demo_geocoder_can_edit_presentation_address(
     edited = client.put(saved_address, json=form)
     assert edited.status_code == 200 and edited.json()["address"] == form
 
-    unknown = client.put(saved_address, json={**form, "building": "999"})
+    unknown = client.put(saved_address, json={**form, "postal_code": "99-999"})
     assert unknown.status_code == 422 and unknown.json()["code"] == "ADDRESS_NOT_FOUND"
     outside = client.put(
         saved_address,
@@ -657,7 +664,7 @@ def test_local_demo_geocoder_can_edit_presentation_address(
     )
 
 
-def test_gus_geocoder_requires_matching_building_and_reuses_result(
+def test_gus_geocoder_uses_locality_and_reuses_result_for_a_different_building(
     client, database, presentation, monkeypatch
 ):
     client.headers["Authorization"] = "Bearer " + issue_access(PRESENTATION.user)
@@ -676,33 +683,24 @@ def test_gus_geocoder_requires_matching_building_and_reuses_result(
     calls = []
 
     def provider(method, endpoint, **kwargs):
-        assert (method, endpoint) == ("POST", geocoding.GUS_ENDPOINT)
-        place = kwargs["body"]["reqs"][0]
-        assert set(place) == {
-            "miejsc_nazwa",
-            "ul_pelna",
-            "pkt_numer",
-            "pkt_kodPocztowy",
+        assert (method, endpoint) == ("GET", geocoding.GUS_ENDPOINT)
+        assert set(kwargs["params"]) == {"q", "idx", "cnt"}
+        calls.append(kwargs["params"]["q"])
+        return {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "properties": {
+                        "miejsc_nazwa": "Warszawa",
+                        "pkt_kodPocztowy": "00-110",
+                    },
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [21.006775298, 52.231915198],
+                    },
+                },
+            ],
         }
-        assert kwargs["body"]["useExtServiceIfNotFound"] is False
-        assert kwargs["body"]["epsg"] == 4326
-        calls.append(place)
-        if place["pkt_numer"] == "9999":
-            return [{"source": "FTS", "relevance": 0.0}]
-        candidate = {
-            **place,
-            "pkt_kodPocztowy": "00-110",
-            "geometry": {
-                "type": "Point",
-                "coordinates": [21.006775298, 52.231915198],
-            },
-        }
-        return [
-            {
-                "source": "FTS",
-                "others": [{**candidate, "pkt_numer": "10"}, candidate],
-            }
-        ]
 
     monkeypatch.setattr(geocoding, "request_json", provider)
     base = API + "/addresses"
@@ -719,15 +717,15 @@ def test_gus_geocoder_requires_matching_building_and_reuses_result(
     assert (
         rejected.status_code == 422 and rejected.json()["code"] == "ADDRESS_NOT_FOUND"
     )
-    assert len(calls) == 2
-    with database.begin() as conn:
-        conn.exec_driver_sql(
-            "UPDATE auth_rate_limits SET expires_at=now() WHERE bucket LIKE 'gus:%%'"
-        )
-    not_found = client.post(base, json={**form, "building": "9999"})
-    assert (
-        not_found.status_code == 422 and not_found.json()["code"] == "ADDRESS_NOT_FOUND"
+    assert calls == ["00-110", "00-901", "Warszawa"]
+    changed = client.put(
+        base + "/" + saved.json()["id"],
+        json={**form, "building": "9999", "street": "Droga polna"},
     )
+    assert (
+        changed.status_code == 200 and changed.json()["address"]["building"] == "9999"
+    )
+    assert len(calls) == 3
     assert all(
         item["address"]["postal_code"] != "00-901"
         for item in client.get(base).json()["items"]

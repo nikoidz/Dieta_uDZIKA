@@ -17,21 +17,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         query = parse_qs(url.query)
-        location = (query.get("city"), query.get("postalcode"), query.get("street"))
+        location = (query.get("city"), query.get("postalcode"))
         match location:
-            case (["Warszawa"], ["00-001"], ["2 Testowa"]):
+            case (["Warszawa"], ["00-001"]):
                 point = ("52.22977", "21.01178")
-            case (["Suwałki"], ["16-400"], ["2 Testowa"]):
+            case (["Suwałki"], ["16-400"]):
                 point = ("54.1115", "22.9300")
-            case (["Suwałki"], ["16-400"], ["9 Testowa"]):
+            case (["Suwałki"], ["16-401"]):
                 self.send_error(503)
                 return
             case _:
                 point = None
         results = []
         if point is not None:
-            city, postal, street = (value[0] for value in location)
-            number, road = street.split(" ", 1)
+            city, postal = (value[0] for value in location)
             results.append(
                 {
                     "lat": point[0],
@@ -40,8 +39,6 @@ class FixtureHandler(BaseHTTPRequestHandler):
                         "country_code": "pl",
                         "city": city,
                         "postcode": postal,
-                        "house_number": number,
-                        "road": road,
                     },
                 }
             )

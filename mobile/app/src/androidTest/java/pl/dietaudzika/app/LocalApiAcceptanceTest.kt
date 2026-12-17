@@ -136,15 +136,15 @@ class LocalApiAcceptanceTest {
 
         enterAddress("Poza zasięgiem", "Suwałki", "16-400", if (gus) "Adama Mickiewicza" else "Testowa", building)
         tap("Sprawdź zasięg")
-        awaitText("Adres jest poza promieniem dostaw 50 km.").performScrollTo().assertIsDisplayed()
+        awaitText("Adres jest poza promieniem dostaw 20 km.").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Zapisz adres").assertIsNotEnabled()
 
-        fill("Numer budynku", if (gus) "9999" else "9")
+        fill("Kod pocztowy (00-000)", if (gus) "99-999" else "16-401")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         // API wpuszcza jedno zapytanie do geokodera na sekundę.
         android.os.SystemClock.sleep(1050)
         tap("Zapisz adres")
-        val expected = if (gus) "Nie udało się jednoznacznie odnaleźć budynku."
+        val expected = if (gus) "Sprawdź miejscowość i kod pocztowy."
             else "Weryfikacja adresu jest chwilowo niedostępna."
         awaitText(expected, substring = true)
             .performScrollTo().assertIsDisplayed()

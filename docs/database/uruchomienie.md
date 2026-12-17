@@ -25,7 +25,7 @@ Osiem diet ma po siedem wariantów od 1000 do 2500 kcal. Katalog zawiera 58 skł
 
 W pierwszym cyklu zapisano 28 dni dla każdej diety. Każdy dzień zawiera pięć kategorii w stałej kolejności. Źródłowe receptury, gramatury i dodatki można przejrzeć w [katalogu CSV](../../backend/data). Test sprawdza zgodność produktów ze zdefiniowanymi wykluczeniami. Dla 28 dni Silnego Dzika sprawdza minimum 25% energii z białka, licząc 4 kcal na gram. Dla Keto Dzika sprawdza maksymalnie 30 g węglowodanów przyswajalnych przy najwyższym wariancie i proporcjach energii 25/10/35/10/20. Skalowanie uwzględnia składniki stałe i ograniczenia masy. Spójność cyklu kontroluje [worker](../../backend/worker.py).
 
-W tabeli `pricing_policy` są progi rabatowe, podział ceny dnia, dopłata za kaloryczność i roczna ważność punktów. Zasięg dostawy opisuje 18 punktów o promieniu 50 km. Nazwy i współrzędne miast sprawdzono w danych GeoNames z pakietu geonamescache 3.0.2. Kolumna `geonames_id` w pliku źródłowym pozwala odszukać konkretny rekord. [GeoNames, dane na licencji CC BY 4.0](https://www.geonames.org/export/) · [Miasta referencyjne](../../backend/data/regions.csv)
+W tabeli `pricing_policy` są progi rabatowe, podział ceny dnia, dopłata za kaloryczność i roczna ważność punktów. Zasięg dostawy opisuje 18 punktów o promieniu 20 km. Nazwy i współrzędne miast sprawdzono w danych GeoNames z pakietu geonamescache 3.0.2. Kolumna `geonames_id` w pliku źródłowym pozwala odszukać konkretny rekord. [GeoNames, dane na licencji CC BY 4.0](https://www.geonames.org/export/) · [Miasta referencyjne](../../backend/data/regions.csv)
 
 ## Przykłady i administrator
 

@@ -1,5 +1,9 @@
 # Stan na 16 grudnia 2026
 
+## Promień 20 km i sprawdzanie lokalizacji bez numeru budynku, 17 grudnia 2026
+
+Zgodnie ze zmianą użytkownika zmniejszono promień 18 centrów do 20 km. Migracja aktualizuje istniejącą bazę. Nowe zapisy i edycje adresów wyznaczają szacowany punkt na podstawie miejscowości i kodu pocztowego. Ulica i numer budynku nadal są zapisywane dla dostawcy. Poprzednie zamówienia zachowują swoje dane. W odpowiedziach GUS Warszawa 01-476 znalazła się w zasięgu, a Radzieszyn, Sędziszów Małopolski i Suwałki poza zasięgiem. Android pokazuje nowy limit i zaznacza, że odległość jest szacowana.
+
 ## Test adresów na fizycznym telefonie, 17 grudnia 2026
 
 GUS zwracał dwa trafienia dla numeru z literą, między innymi numer `20a` i sąsiedni `20`, bez osobnego wyniku `single`. Backend filtruje teraz wszystkie zwrócone punkty po miejscowości, kodzie, ulicy i numerze budynku. Oblicza zasięg, gdy zostaje jedna zgodna lokalizacja. Sprawdzono również drugi zgłoszony przypadek, w którym kod ulicy w formularzu różnił się od kodu w rejestrze GUS.

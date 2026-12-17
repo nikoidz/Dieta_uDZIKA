@@ -70,9 +70,9 @@ private fun AddressEditor(model: AddressViewModel, state: AddressState) {
     AccountField("Instrukcje dla dostawcy (opcjonalnie)", form.instructions, !busy) { edit(form.copy(instructions = it)) }
     OutlinedButton(enabled = form.valid && !busy, onClick = { model.submit(false) }) { Text("Sprawdź zasięg") }
     checked?.let {
-        Text(if (it.deliverable) "Dostarczamy pod ten adres." else "Adres jest poza promieniem dostaw 50 km.")
+        Text(if (it.deliverable) "Dostarczamy pod ten adres." else "Adres jest poza promieniem dostaw 20 km.")
         InfoRow("Najbliższe miasto", it.city)
-        InfoRow("Odległość w linii prostej", it.distance)
+        InfoRow("Szacowana odległość w linii prostej", it.distance)
     }
     if (error.isNotEmpty()) Text(error)
     Primary(if (busy) "Weryfikacja…" else "Zapisz adres", form.valid && !busy && checked?.deliverable != false) { model.submit(true) }

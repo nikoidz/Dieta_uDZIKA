@@ -1,4 +1,4 @@
-"""Geokodowanie budynków w Polsce przez Nominatim lub serwis GUS."""
+"""Szacowanie położenia miejscowości i kodu pocztowego w Polsce."""
 
 import hashlib
 import hmac
@@ -6,6 +6,7 @@ import json
 import math
 import unicodedata
 from os import getenv
+from statistics import median
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -15,12 +16,10 @@ from api_common import ServiceError
 from external_http import request_json
 from integration_settings import GeocoderSettings
 
-GUS_ENDPOINT = "https://geo.stat.gov.pl/api/fts/gc/pkt"
+GUS_ENDPOINT = "https://geo.stat.gov.pl/api/fts/ref/qq"
 DEMO_LOCATIONS = {
-    ("warszawa", "00-001", "przykładowa", "1"): (52.22977, 21.01178),
-    ("warszawa", "00-001", "kuby", "1"): (52.23705, 21.01753),
-    ("warszawa", "00-001", "testowa", "2"): (52.22977, 21.01178),
-    ("suwałki", "16-400", "testowa", "2"): (54.1115, 22.9300),
+    ("warszawa", "00-001"): (52.22977, 21.01178),
+    ("suwałki", "16-400"): (54.1115, 22.9300),
 }
 
 
@@ -34,7 +33,7 @@ def unknown():
     return ServiceError(
         422,
         "ADDRESS_NOT_FOUND",
-        "Nie udało się jednoznacznie odnaleźć budynku. Sprawdź adres.",
+        "Sprawdź miejscowość i kod pocztowy. Nie udało się ich dopasować.",
     )
 
 
@@ -42,8 +41,17 @@ def normalized(value):
     return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 
 
-def street_name(value):
-    return normalized(value).removeprefix("ul. ").removeprefix("ulica ")
+def representative_point(points):
+    if not points:
+        raise unknown()
+    latitudes, longitudes = zip(*points, strict=True)
+    return median(latitudes), median(longitudes)
+
+
+def location_point(lat, lon):
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError
+    return lat, lon
 
 
 def nominatim_lookup(endpoint, form, user_agent):
@@ -53,15 +61,9 @@ def nominatim_lookup(endpoint, form, user_agent):
         "countrycodes": "pl",
         "limit": "5",
         "accept-language": "pl",
+        "city": form.city,
+        "postalcode": form.postal_code,
     }
-    if form.street:
-        query.update(
-            street=f"{form.building} {form.street}",
-            city=form.city,
-            postalcode=form.postal_code,
-        )
-    else:
-        query["q"] = f"{form.city} {form.building}, {form.postal_code}, Polska"
     try:
         data = request_json(
             "GET",
@@ -75,27 +77,17 @@ def nominatim_lookup(endpoint, form, user_agent):
             raise TypeError
         candidates = set()
         for item in data:
-            a = item.get("address", {})
+            address = item.get("address", {})
             localities = {
-                normalized(a.get(k, ""))
-                for k in ("city", "town", "village", "hamlet", "isolated_dwelling")
+                normalized(address.get(key) or "")
+                for key in ("city", "town", "village", "hamlet", "isolated_dwelling")
             }
             if (
-                a.get("country_code", "").lower() != "pl"
-                or a.get("postcode") != form.postal_code
-                or normalized(form.city) not in localities
-                or normalized(a.get("house_number", "")) != normalized(form.building)
+                address.get("country_code", "").lower() == "pl"
+                and address.get("postcode") == form.postal_code
+                and normalized(form.city) in localities
             ):
-                continue
-            road = a.get("road") or a.get("pedestrian") or a.get("square") or ""
-            if form.street and street_name(road) != street_name(form.street):
-                continue
-            if not form.street and road and normalized(road) != normalized(form.city):
-                continue
-            lat, lon = float(item["lat"]), float(item["lon"])
-            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                raise ValueError
-            candidates.add((lat, lon))
+                candidates.add(location_point(float(item["lat"]), float(item["lon"])))
     except (
         OSError,
         httpx.HTTPError,
@@ -106,58 +98,49 @@ def nominatim_lookup(endpoint, form, user_agent):
         AttributeError,
     ):
         raise offline() from None
-    if len(candidates) != 1:
-        raise unknown()
-    return candidates.pop()
+    return representative_point(candidates)
 
 
 def gus_lookup(endpoint, form, user_agent):
     locality = normalized(form.city)
-    street = street_name(form.street or "")
-    street_matches = {street}
-    if street == locality:
-        # W miejscowościach bez ulic nazwa wsi bywa wpisywana w oba pola.
-        street_matches.add("")
-    query = {
-        "miejsc_nazwa": form.city,
-        "pkt_kodPocztowy": form.postal_code,
-        "pkt_numer": form.building,
-    }
-    if form.street and street != locality:
-        query["ul_pelna"] = form.street
     try:
-        data = request_json(
-            "POST",
-            endpoint,
-            body={"epsg": 4326, "reqs": [query], "useExtServiceIfNotFound": False},
-            headers={"User-Agent": user_agent or "DietaUdzika/1.0"},
-            timeout=5,
-            limit=256 * 1024,
-        )
-        if not isinstance(data, list) or len(data) != 1 or data[0]["source"] != "FTS":
-            raise ValueError
-        result = data[0]
-        points = [result["single"]] if result.get("single") is not None else []
-        points.extend(result.get("others") or [])
-        matches = set()
-        for point in points:
-            if (
-                normalized(point.get("miejsc_nazwa") or "") != locality
-                or point.get("pkt_kodPocztowy") != form.postal_code
-                or normalized(point.get("pkt_numer") or "") != normalized(form.building)
-                or street_name(point.get("ul_pelna") or "") not in street_matches
-            ):
-                continue
-            geometry = point["geometry"]
-            lon, lat = geometry["coordinates"]
-            if (
-                geometry["type"] != "Point"
-                or type(lat) not in (int, float)
-                or type(lon) not in (int, float)
-                or not (-90 <= lat <= 90 and -180 <= lon <= 180)
+        for term in (form.postal_code, form.city):
+            data = request_json(
+                "GET",
+                endpoint,
+                params={"q": term, "idx": "pkt", "cnt": 40},
+                headers={"User-Agent": user_agent or "DietaUdzika/1.0"},
+                timeout=5,
+                limit=256 * 1024,
+            )
+            if data["type"] != "FeatureCollection" or not isinstance(
+                data["features"], list
             ):
                 raise ValueError
-            matches.add((lat, lon))
+            matches = set()
+            districts = set()
+            for feature in data["features"]:
+                point = feature["properties"]
+                if (
+                    normalized(point.get("miejsc_nazwa") or "") != locality
+                    or point.get("pkt_kodPocztowy") != form.postal_code
+                ):
+                    continue
+                geometry = feature["geometry"]
+                lon, lat = geometry["coordinates"]
+                if (
+                    geometry["type"] != "Point"
+                    or type(lat) not in (int, float)
+                    or type(lon) not in (int, float)
+                ):
+                    raise ValueError
+                matches.add(location_point(lat, lon))
+                if district := point.get("pow_idteryt"):
+                    districts.add(district)
+            if len(districts) > 1:
+                raise unknown()
+            if matches:
+                return representative_point(matches)
     except (
         OSError,
         httpx.HTTPError,
@@ -168,17 +151,13 @@ def gus_lookup(endpoint, form, user_agent):
         AttributeError,
     ):
         raise offline() from None
-    if len(matches) != 1:
-        raise unknown()
-    return matches.pop()
+    raise unknown()
 
 
 def coordinates(database, form):
     location = (
         normalized(form.city),
         form.postal_code,
-        street_name(form.street or ""),
-        normalized(form.building),
     )
     try:
         settings = GeocoderSettings()
@@ -198,7 +177,7 @@ def coordinates(database, form):
             raise ServiceError(
                 422,
                 "ADDRESS_NOT_FOUND",
-                "W pokazie użyj adresu Kuby 1 albo Przykładowa 1, 00-001 Warszawa.",
+                "W pokazie użyj miejscowości Warszawa i kodu 00-001.",
             )
     provider_name, lookup = "nominatim", nominatim_lookup
     if not endpoint and settings.gus_enabled:

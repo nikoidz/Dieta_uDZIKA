@@ -122,7 +122,7 @@ Tabela opisuje docelowe scenariusze. Dla P1 sprawdzono granicę zasięgu, geokod
 
 | Nr | Wejście i kryterium odbioru |
 |---|---|
-| P1 | Punkty w odległości 0, 50 i powyżej 50 km oraz błąd geokodera → zgoda, zgoda, odmowa, brak fałszywej weryfikacji. |
+| P1 | Punkty w odległości 0, 20 i powyżej 20 km oraz błąd geokodera → zgoda, zgoda, odmowa, brak fałszywej weryfikacji. |
 | P2 | Zmiana grupowa, konflikt wersji, podwójny callback i spóźniona dopłata → atomowość, pojedynczy zwrot, REVIEW po terminie. |
 | P3 | Partie z identycznym terminem, rezerwacja i dwa przebiegi workera → stabilny wybór FEFO, brak podwójnego wygaśnięcia. |
 | P4 | Ostatnia dostawa za 3 dni, ponowienie wysyłki, kod po 168 godzinach → jedna oferta, wygasły kod odrzucony. |

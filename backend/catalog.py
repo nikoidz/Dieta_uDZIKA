@@ -125,7 +125,7 @@ def seed(conn):
             name=city["name"],
             latitude=city["latitude"],
             longitude=city["longitude"],
-            radius_km=50,
+            radius_km=20,
         )
     for code, name in ALLERGENS.items():
         add("allergens", code, code=code, name=name)

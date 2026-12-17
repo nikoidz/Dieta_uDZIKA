@@ -91,7 +91,7 @@ Od dostępnego piątku trzy dni robocze to piątek, poniedziałek i wtorek. Domk
 
 ## 7. Odległość Haversine’a
 
-Z punktu adresu oraz współrzędnych regionów obliczyć najbliższe miasto, dystans w km i decyzję o zasięgu. Zamień współrzędne na radiany. Oblicz odległość po powierzchni kuli do każdego centrum. Porównaj niezaokrąglony wynik z promieniem najbliższego centrum.
+Z punktu reprezentującego miejscowość i kod pocztowy oblicz dystans po powierzchni kuli do każdego centrum. Porównaj najmniejszy niezaokrąglony wynik z promieniem dostaw.
 
 ```text
 a = sin²(Δφ/2) + cos(φ1) × cos(φ2) × sin²(Δλ/2)
@@ -99,7 +99,7 @@ d = 2 × 6371.0088 × asin(√ogranicz(a, 0, 1))
 zwróć minimum(d), minimum(d) ≤ promień
 ```
 
-Identyczne punkty dają 0 km. Dokładnie 50 km mieści się w obecnym promieniu. Brak jednoznacznego geokodowania nie daje zgody na dostawę.
+Identyczne punkty dają 0 km. Dokładnie 20 km mieści się w zasięgu. Zasięg można oszacować po dopasowaniu miejscowości i kodu pocztowego do danych geokodera.
 
 [geocoding.py](../backend/geocoding.py) — distance_km i [addresses.py](../backend/addresses.py). [Testy](testy.md) — P1.
 
