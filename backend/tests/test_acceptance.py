@@ -26,6 +26,33 @@ from renewals import enqueue_due
 API = "/api/v1"
 
 
+def test_gus_recognizes_village_repeated_as_street(monkeypatch):
+    form = addresses.AddressInput(
+        label="Dom",
+        city="Radzieszyn",
+        postal_code="56-420",
+        street="Radzieszyn",
+        building="13",
+    )
+
+    def provider(method, endpoint, **kwargs):
+        (query,) = kwargs["body"]["reqs"]
+        assert "ul_pelna" not in query
+        return [
+            {
+                "source": "FTS",
+                "single": {
+                    **query,
+                    "ul_pelna": "",
+                    "geometry": {"type": "Point", "coordinates": [17.51, 51.05]},
+                },
+            }
+        ]
+
+    monkeypatch.setattr(geocoding, "request_json", provider)
+    assert geocoding.gus_lookup(geocoding.GUS_ENDPOINT, form, None) == (51.05, 17.51)
+
+
 @pytest.fixture
 def database():
     with isolated_database() as scoped:

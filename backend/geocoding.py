@@ -112,12 +112,18 @@ def nominatim_lookup(endpoint, form, user_agent):
 
 
 def gus_lookup(endpoint, form, user_agent):
+    locality = normalized(form.city)
+    street = street_name(form.street or "")
+    street_matches = {street}
+    if street == locality:
+        # W miejscowościach bez ulic nazwa wsi bywa wpisywana w oba pola.
+        street_matches.add("")
     query = {
         "miejsc_nazwa": form.city,
         "pkt_kodPocztowy": form.postal_code,
         "pkt_numer": form.building,
     }
-    if form.street:
+    if form.street and street != locality:
         query["ul_pelna"] = form.street
     try:
         data = request_json(
@@ -136,11 +142,10 @@ def gus_lookup(endpoint, form, user_agent):
         matches = set()
         for point in points:
             if (
-                normalized(point.get("miejsc_nazwa") or "") != normalized(form.city)
+                normalized(point.get("miejsc_nazwa") or "") != locality
                 or point.get("pkt_kodPocztowy") != form.postal_code
                 or normalized(point.get("pkt_numer") or "") != normalized(form.building)
-                or street_name(point.get("ul_pelna") or "")
-                != street_name(form.street or "")
+                or street_name(point.get("ul_pelna") or "") not in street_matches
             ):
                 continue
             geometry = point["geometry"]
