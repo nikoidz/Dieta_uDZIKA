@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Płatność – Dieta Udzika</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5ef; color: #202a23; font: 1rem/1.45 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: clamp(1rem, 5vh, 3rem) auto; padding: 0 1rem; }
+    header { background: white; border: 1px solid #d5ded3; border-radius: 1rem; padding: 1.15rem; }
+    .brand { margin: 0 0 .4rem; color: #365541; font-weight: 650; }
+    h1 { margin: 0; font-size: 1.65rem; }
+    .amount { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+              gap: .3rem 1rem; margin: .85rem 0 0; }
+    .amount strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .notice { margin: .9rem 0 1.1rem; font-size: .9rem; color: #35433a; }
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    legend { margin-bottom: .6rem; padding: 0; font-weight: 650; }
+    .methods, .card-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .methods label { display: block; text-align: center; padding: .8rem; cursor: pointer;
+                     border: 1px solid #9cad9f; border-radius: .7rem; background: white; font-weight: 650; }
+    .choice { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #method-card:checked ~ .methods label[for="method-card"],
+    #method-blik:checked ~ .methods label[for="method-blik"] { background: #294b36; border-color: #294b36; color: white; }
+    #method-card:focus-visible ~ .methods label[for="method-card"],
+    #method-blik:focus-visible ~ .methods label[for="method-blik"] { outline: 2px solid #294b36; outline-offset: 3px; }
+    .card, .blik { display: none; margin-top: 1rem; }
+    #method-card:checked ~ .card, #method-blik:checked ~ .blik { display: block; }
+    form label { display: block; font-size: .9rem; font-weight: 600; }
+    form input { width: 100%; margin: .25rem 0 .75rem; border: 1px solid #9cad9f; border-radius: .6rem;
+                 padding: .7rem; background: white; color: inherit; font: inherit; }
+    button, .button { display: block; width: 100%; margin: .35rem 0 .6rem; padding: .85rem;
+                      border: 0; border-radius: .65rem; background: #294b36; color: white;
+                      font: inherit; font-weight: 650; cursor: pointer; text-align: center; text-decoration: none; }
+    .secondary { background: #e3ebe2; color: #284534; margin-top: .75rem; }
+    .result h2 { font-size: 1.35rem; margin: .85rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Dieta Udzika</p>
+      <h1>Płatność</h1>
+      <p class="amount"><span>Kwota do zapłaty</span><strong>$amount</strong></p>
+    </header>
+    <p class="notice">Tryb demonstracyjny. Wpisuj wyłącznie fikcyjne dane. Żadne środki nie zostaną pobrane.</p>
+    $content
+  </main>
+</body>
+</html>

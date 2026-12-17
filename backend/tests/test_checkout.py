@@ -1,3 +1,4 @@
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from threading import Barrier
@@ -141,19 +142,21 @@ def test_demo_payment_in_browser(
             sandbox.setenv("P24_MERCHANT_ID", "1")
             assert client.post(page + "/potwierdz").status_code == 404
     preview = client.get(page).text
-    assert ("To symulacja płatności" if online else "To lokalna symulacja") in preview
-    assert "Żadne środki nie zostaną pobrane" in preview
+    assert (
+        "Tryb demonstracyjny" in preview
+        and "Żadne środki nie zostaną pobrane" in preview
+    )
+    assert "Numer karty" in preview and "Podaj kod BLIK" in preview
+    # Jedyną nazwaną kontrolką jest wybór metody poza oboma formularzami.
+    assert re.findall(r'<input[^>]*\bname="([^"]+)"', preview) == ["method", "method"]
     assert client.get(status_url).json()["status"] == "PENDING"
-    assert "Anulowano próbę testową" in client.post(page + "/anuluj").text
+    assert "Płatność anulowana." in client.post(page + "/anuluj").text
     assert client.get(status_url).json()["status"] == "CANCELLED"
-    assert "Anulowano próbę testową" in client.post(page + "/potwierdz").text
+    assert "Płatność anulowana." in client.post(page + "/potwierdz").text
     retry, page = attempt()
     assert retry["id"] != payment["id"]
     for _ in range(2):
-        assert (
-            "Symulacja zakończyła się powodzeniem"
-            in client.post(page + "/potwierdz").text
-        )
+        assert "Płatność zakończona pomyślnie." in client.post(page + "/potwierdz").text
     assert (
         client.get("/api/v1/payments/" + retry["id"] + "/status").json()["status"]
         == "VERIFIED"

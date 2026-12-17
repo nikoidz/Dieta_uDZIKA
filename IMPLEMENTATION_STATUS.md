@@ -1,5 +1,9 @@
 # Stan na 16 grudnia 2026
 
+## Wybór metody w symulatorze płatności, 17 grudnia 2026
+
+Ekran płatności umożliwia wybór karty albo BLIK. Sprawdza w przeglądarce długość i zapis fikcyjnych danych. Pola karty i kodu BLIK nie należą do danych przesyłanych przez formularz. Symulator zachowuje zatwierdzenie, anulowanie, kwotę i powrót do aplikacji. Zmieniono stronę serwera, więc aktualny APK pokazuje nowy formularz bez wymiany pliku instalacyjnego.
+
 ## Promień 20 km i sprawdzanie lokalizacji bez numeru budynku, 17 grudnia 2026
 
 Zgodnie ze zmianą użytkownika zmniejszono promień 18 centrów do 20 km. Migracja aktualizuje istniejącą bazę. Nowe zapisy i edycje adresów wyznaczają szacowany punkt na podstawie miejscowości i kodu pocztowego. Ulica i numer budynku nadal są zapisywane dla dostawcy. Poprzednie zamówienia zachowują swoje dane. W odpowiedziach GUS Warszawa 01-476 znalazła się w zasięgu, a Radzieszyn, Sędziszów Małopolski i Suwałki poza zasięgiem. Android pokazuje nowy limit i zaznacza, że odległość jest szacowana.

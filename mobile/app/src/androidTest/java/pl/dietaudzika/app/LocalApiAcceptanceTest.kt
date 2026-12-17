@@ -88,8 +88,13 @@ class LocalApiAcceptanceTest {
         }
         tap("Przejdź do płatności")
         try {
-            tapWeb("Potwierdź płatność testową")
-            element("Symulacja zakończyła się powodzeniem.")
+            tapWeb("BLIK")
+            tapWeb("Podaj kod BLIK")
+            for (command in listOf("input text 123456", "input keyevent 4")) {
+                ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
+            }
+            tapWeb("Zatwierdź płatność")
+            element("Płatność zakończona pomyślnie.")
             tapWeb("Wróć do aplikacji")
         } catch (failure: ComposeTimeoutException) {
             val screenshot = automation.executeShellCommand("screencap -p /data/local/tmp/dieta-platnosc.png")

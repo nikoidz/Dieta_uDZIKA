@@ -51,9 +51,9 @@ Opcjonalne pierwsze konto administratora utwórz z interaktywnej powłoki usług
 
 ## Płatność testowa na publicznym demo
 
-W środowisku pokazowym ustaw `PUBLIC_BASE_URL` na adres HTTPS usługi i dodaj `HOSTED_DEMO_PAYMENTS=1` w **Environment**. Tryb jest dostępny przy pustej konfiguracji konta Przelewy24. Używa wyłącznie fikcyjnych rozliczeń oznaczonych `DEMO` i nie prosi o dane bankowe. Do testów operatora usuń `HOSTED_DEMO_PAYMENTS` i uzupełnij ustawienia Przelewy24 Sandbox.
+W środowisku pokazowym ustaw `PUBLIC_BASE_URL` na adres HTTPS usługi i dodaj `HOSTED_DEMO_PAYMENTS=1` w **Environment**. Tryb jest dostępny przy pustej konfiguracji konta Przelewy24. Rozliczenia są oznaczone `DEMO`, a ekran prosi o użycie wyłącznie fikcyjnych danych. Do testów operatora usuń `HOSTED_DEMO_PAYMENTS` i uzupełnij ustawienia Przelewy24 Sandbox.
 
-Z APK połączonego z tym samym hostem utwórz zamówienie z kwotą do zapłaty. Po otwarciu strony z kwotą wybierz **Anuluj próbę** i wróć do zamówienia. Rozpocznij nową próbę, wybierz **Potwierdź płatność testową** i **Wróć do aplikacji**. Po odświeżeniu zamówienie powinno być aktywne. Powrót z symulatora działa wewnątrz aplikacji.
+Z APK połączonego z tym samym hostem utwórz zamówienie z kwotą do zapłaty. Po otwarciu strony z kwotą wybierz **Anuluj próbę** i wróć do zamówienia. Rozpocznij nową próbę, wybierz kartę albo BLIK i wpisz fikcyjne dane, np. kod `123456`. Formularz sprawdza ich format w przeglądarce. Po wybraniu **Zatwierdź płatność** do serwera trafia tylko decyzja, bez wartości wpisanych w pola. Wybierz **Wróć do aplikacji** i sprawdź, czy zamówienie jest aktywne.
 
 ## Połączenie Androida
 

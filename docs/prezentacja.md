@@ -62,7 +62,7 @@ Każde polecenie działa tylko na koncie pokazowym i korzysta z czasu bazy. Nie 
 
 Na emulatorze można pokazać zakup i dopłatę na lokalnej stronie płatności bez konta operatora. Dopisz `LOCAL_DEMO_PAYMENTS=1` do lokalnego `.env` i wykonaj `docker compose up -d --build --wait`. Symulator działa przy lokalnym `PUBLIC_BASE_URL=http://127.0.0.1:8000` i poczcie kierowanej do Mailpit. Użyj APK debug z lokalnym adresem API.
 
-Użyj fikcyjnego konta i zapisanego adresu pokazowego. W zamówieniu zostaw część kwoty do opłacenia, a w potwierdzeniu wybierz **Przejdź do płatności**. W osobnym oknie wybierz **Potwierdź płatność testową** albo **Anuluj próbę**, a potem **Wróć do aplikacji**. Aplikacja odczyta wynik z lokalnego API. Rozliczenie używa istniejących reguł zamówienia i zapisuje próbę w PostgreSQL jako `DEMO`. Cały przebieg odbywa się lokalnie i bez pobierania środków.
+Użyj fikcyjnego konta i zapisanego adresu pokazowego. W zamówieniu zostaw część kwoty do opłacenia, a w potwierdzeniu wybierz **Przejdź do płatności**. W osobnym oknie wybierz **Kartę** albo **BLIK**, podaj fikcyjne dane i kliknij **Zatwierdź płatność**. Możesz również wybrać **Anuluj próbę**. Po kliknięciu **Wróć do aplikacji** aplikacja odczyta wynik z lokalnego API. Rozliczenie zapisuje próbę w PostgreSQL jako `DEMO`. Dane z pól formularza nie są przesyłane, a środki nie są pobierane.
 
 ### Pozostałe integracje
 

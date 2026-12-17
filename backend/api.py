@@ -5,6 +5,7 @@ import os
 import re
 from contextlib import asynccontextmanager
 from datetime import date as CalendarDate
+from string import Template
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -449,43 +450,70 @@ def demo_payment_page(payment, token):
     status = payment["status"]
     grosz = payment["amount_grosz"]
     amount = f"{grosz // 100},{grosz % 100:02d} zł"
-    description = (
-        "To lokalna symulacja."
-        if payments.demo_origin() == payments.DEMO_ORIGIN
-        else "To symulacja płatności."
-    )
     if status == "PENDING":
-        content = f"""<form method="post">
-            <button formaction="{payments.DEMO_PATH}{token}/potwierdz">Potwierdź płatność testową</button>
-            <button formaction="{payments.DEMO_PATH}{token}/anuluj">Anuluj próbę</button>
-            </form>"""
+        sections = """
+        <fieldset class="checkout">
+            <legend>Wybierz metodę płatności</legend>
+            <input class="choice" type="radio" name="method" id="method-card">
+            <input class="choice" type="radio" name="method" id="method-blik">
+            <div class="methods">
+                <label for="method-card">Karta</label>
+                <label for="method-blik">BLIK</label>
+            </div>
+            <form class="card" method="post" action="$confirm" autocomplete="off">
+                <label for="demo-card">Numer karty</label>
+                <input id="demo-card" type="text" inputmode="numeric" autocomplete="off"
+                       placeholder="0000 0000 0000 0000" maxlength="19"
+                       pattern="[0-9]{16}|[0-9]{4}( [0-9]{4}){3}"
+                       title="Wpisz 16 cyfr, razem lub w grupach po cztery." required>
+                <div class="card-details">
+                    <div>
+                        <label for="demo-expiry">Data ważności</label>
+                        <input id="demo-expiry" type="text" autocomplete="off" placeholder="MM/RR"
+                               maxlength="5" pattern="(0[1-9]|1[0-2])/[0-9]{2}"
+                               title="Wpisz miesiąc od 01 do 12 oraz rok w formacie MM/RR." required>
+                    </div>
+                    <div>
+                        <label for="demo-cvv">CVV</label>
+                        <input id="demo-cvv" type="text" inputmode="numeric" autocomplete="off"
+                               placeholder="000" maxlength="4" pattern="[0-9]{3,4}"
+                               title="Wpisz 3 lub 4 cyfry." required>
+                    </div>
+                </div>
+                <button>Zatwierdź płatność</button>
+            </form>
+            <form class="blik" method="post" action="$confirm" autocomplete="off">
+                <label for="demo-blik">Podaj kod BLIK</label>
+                <input id="demo-blik" type="text" inputmode="numeric" autocomplete="off"
+                       placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+                       title="Wpisz dokładnie 6 cyfr." required>
+                <button>Zatwierdź płatność</button>
+            </form>
+        </fieldset>
+        <form method="post" action="$cancel"><button class="secondary">Anuluj próbę</button></form>
+        """
+        # Pola bez nazwy podlegają walidacji HTML, ale ich wartości nie wchodzą w treść POST.
+        path = f"{payments.DEMO_PATH}{token}"
+        content = Template(sections).substitute(
+            confirm=path + "/potwierdz", cancel=path + "/anuluj"
+        )
     else:
         message = {
-            "VERIFIED": "Symulacja zakończyła się powodzeniem.",
-            "CANCELLED": "Anulowano próbę testową.",
-            "EXPIRED": "Upłynął termin płatności testowej.",
-        }.get(status, "Płatność testowa nie została rozliczona.")
-        content = f"""<h2>{message}</h2>
-        <p><a href="dietaudzika-demo://powrot">Wróć do aplikacji</a></p>
-        <p>Możesz też zamknąć kartę i wrócić do otwartego zamówienia.</p>"""
+            "VERIFIED": "Płatność zakończona pomyślnie.",
+            "CANCELLED": "Płatność anulowana.",
+            "EXPIRED": "Upłynął termin płatności.",
+        }.get(status, "Płatność nie została rozliczona.")
+        content = f"""<section class="result"><h2>{message}</h2>
+        <a class="button" href="dietaudzika-demo://powrot">Wróć do aplikacji</a></section>"""
+    template = (ROOT / "backend" / "web" / "demo-payment.html").read_text(
+        encoding="utf-8"
+    )
     return HTMLResponse(
-        f"""<!doctype html><html lang="pl"><meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Płatność testowa – Dieta Udzika</title>
-        <style>
-        body {{ margin: 0; background: #f7f4ec; color: #202a23; font: 1.1rem system-ui; }}
-        main {{ max-width: 32rem; margin: 8vh auto; padding: 1.5rem; }}
-        button {{ display: block; width: 100%; padding: 1rem; margin: .75rem 0;
-                   border: 0; border-radius: .75rem; background: #294b36; color: white; font: inherit; }}
-        button + button {{ background: #e5e9dd; color: #202a23; }}
-        a {{ color: #294b36; font-weight: bold; }}
-        </style>
-        <main><p>Dieta Udzika · tryb demonstracyjny</p><h1>Płatność testowa</h1>
-        <p>{description} Żadne środki nie zostaną pobrane.</p>
-        <p>Kwota testowa <strong>{amount}</strong></p>{content}</main></html>""",
+        Template(template).substitute(amount=amount, content=content),
         headers={
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": (
                 "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
                 "frame-ancestors 'none'; base-uri 'none'"
